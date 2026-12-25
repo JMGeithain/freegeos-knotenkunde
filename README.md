@@ -51,6 +51,9 @@ Knoten, **Esc** Übersicht, **Pos1/Ende** Infoseite/letzter Schritt,
 Strg+A alle Schritte, Strg+N/V nächster/voriger Knoten, F1 Hilfe.
 *Optionen*: Seilfarbe (Natur, Rot, Weiß, Grün) und Hervorheben.
 
+Am Bildschirm erscheint alles in der Systemschrift (normalerweise Berkeley),
+gedruckt wird mit URW Sans.
+
 ## Quelltext
 
 | Datei | Inhalt |

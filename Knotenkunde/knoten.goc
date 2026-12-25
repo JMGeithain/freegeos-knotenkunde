@@ -81,7 +81,7 @@
 #define MARGIN       12
 #define BOX_W        20         /* Nummernfelder in der Fussleiste */
 #define VIEW_W       612        /* Startgroesse, passt auf VGA 640x480 */
-#define VIEW_H       350
+#define VIEW_H       366
 #define MIN_VIEW_W   560
 #define MIN_VIEW_H   300
 
@@ -453,6 +453,8 @@ static word    sW = VIEW_W, sH = VIEW_H;
 static sword   sOrgX, sOrgY;
 static Boolean sOpen;                   /* Fenster ist zu sehen */
 static Boolean sRgb;                    /* mindestens 256 Farben */
+static FontID  sFont = FID_BERKELEY;    /* Systemschrift, siehe Font() */
+static Boolean sPrinting;               /* es wird gerade gedruckt */
 
 /* Text aus StringsUI; der Block ist waehrend der Laufzeit gesperrt, siehe
  * MSG_GEN_PROCESS_OPEN_APPLICATION. KTXT: Texte des Knotens n; sein Block
@@ -462,10 +464,11 @@ static Boolean sRgb;                    /* mindestens 256 Farben */
 
 /* Felder in den Texten eines Knotens (siehe kdaten.goh) */
 #define F_NAME       0
-#define F_ALIAS      1
-#define F_USE        2
-#define F_WARN       3
-#define F_STEP       3                  /* + Schrittnummer ab 1 */
+#define F_CARD       1                  /* Name auf zwei Zeilen: "a/b" */
+#define F_ALIAS      2
+#define F_USE        3
+#define F_WARN       4
+#define F_STEP       4                  /* + Schrittnummer ab 1 */
 
 @include "kbild.goh"
 @include "kseite.goh"
@@ -480,7 +483,7 @@ static Boolean sRgb;                    /* mindestens 256 Farben */
  *              MSG_GEN_PROCESS_OPEN_APPLICATION (KProcessClass)
  ***********************************************************************
  * ZWECK:       Programmstart: Texte sperren, Einstellungen lesen,
- *              Farbtiefe feststellen.
+ *              Farbtiefe und Systemschrift feststellen.
  * AUFGERUFEN:  System beim Programmstart
  * PARAMETER:   attachFlags, launchBlock, extraState (nicht benutzt)
  ***********************************************************************/
@@ -488,6 +491,7 @@ static Boolean sRgb;                    /* mindestens 256 Farben */
 {
     DisplayScheme ds;
     byte          dc;
+    dword         size;
 
     MemLock(OptrToHandle(@StrTitel));
     ReadSettings();
@@ -498,6 +502,7 @@ static Boolean sRgb;                    /* mindestens 256 Farben */
 
     @call KApp::MSG_GEN_APPLICATION_GET_DISPLAY_SCHEME(&ds);
     dc = (ds.DS_displayType & DT_DISP_CLASS) >> DT_DISP_CLASS_OFFSET;
+    sFont = GrGetDefFontID(&size);
     sRgb = (dc == DC_COLOR_8 || dc == DC_CF_RGB);
     @call KRopeList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(sRope, FALSE);
     @call KFilterList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(sFilter, FALSE);
@@ -680,6 +685,7 @@ static Boolean sRgb;                    /* mindestens 256 Farben */
 
     curGs = gstate;
     sRgb = TRUE;
+    sPrinting = TRUE;
     switch (what) {
     case PRT_BOOK:
         for (i = 0; i < sNumVis; i++) {
@@ -704,5 +710,6 @@ static Boolean sRgb;                    /* mindestens 256 Farben */
     }
     curGs = NullHandle;
     sRgb = rgb;
+    sPrinting = FALSE;
     @call printCtrlOD::MSG_PRINT_CONTROL_PRINTING_COMPLETED();
 }

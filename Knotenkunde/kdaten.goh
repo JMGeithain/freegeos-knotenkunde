@@ -1,6 +1,6 @@
 /* Erzeugt von tools/gen_knoten.py aus tools/knoten.py - nicht von Hand
  * aendern. Aufbau der Zahlenlisten: siehe gen_knoten.py und kbild.goh.
- * Texte: Name|auch genannt|Zweck|Achtung|Schritt 1|Schritt 2|... */
+ * Texte: Name|Name auf zwei Zeilen|auch genannt|Zweck|Achtung|Schritt 1|... */
 
 #define NUM_KNOTS    24
 #define MAX_STEPS    5
@@ -8,6 +8,7 @@
 @start Knot0, data;       /* Grundbegriffe */
 @chunk char T0[] =
     "Grundbegriffe|"
+    "Grund-/begriffe|"
     "Seilkunde|"
     "Diese W\232rter kommen in allen Anleitungen vor. Wer sie kennt, versteht jeden Knoten schneller.|"
     "Das Programm ersetzt keine Ausbildung. Wo ein Mensch am Seil h\212ngt, muss immer eine ausgebildete Person den Knoten pr\237fen.|"
@@ -86,6 +87,7 @@
 @start Knot1, data;       /* 206berhandknoten */
 @chunk char T1[] =
     "\206berhandknoten|"
+    "\206berhand-/knoten|"
     "einfacher Knoten|"
     "Dicker Punkt im Seil: verhindert, dass ein Ende durch eine \205se rutscht oder ausfranst.|"
     "Zieht sich unter Last sehr fest und ist dann schwer zu l\232sen.|"
@@ -146,6 +148,7 @@
 @start Knot2, data;       /* Achterknoten */
 @chunk char T2[] =
     "Achterknoten|"
+    "Achter-/knoten|"
     "einfacher Achter, Achtknoten|"
     "Stopper am Seilende und Grundform der Achterschlaufe. Dicker als der \206berhandknoten und leichter zu l\232sen.|"
     "Am fertigen Knoten muss die Form einer 8 gut zu sehen sein.|"
@@ -230,6 +233,7 @@
 @start Knot3, data;       /* Achter gelegt */
 @chunk char T3[] =
     "Achter gelegt|"
+    "Achter/gelegt|"
     "Achterschlaufe, doppelter Achterknoten|"
     "Feste Schlaufe zum Einh\212ngen in einen Karabiner. H\212lt auch bei wechselnder Last.|"
     "Beide Str\212nge liegen \237berall nebeneinander und kreuzen sich nicht. Die Feuerwehr sichert das lose Ende mit einem Spierenstich.|"
@@ -478,6 +482,7 @@
 @start Knot4, data;       /* Achter gesteckt */
 @chunk char T4[] =
     "Achter gesteckt|"
+    "Achter/gesteckt|"
     "gesteckte Achterschlaufe|"
     "Dieselbe Schlaufe, aber um einen Baum, durch einen Ring oder einen Gurt gesteckt, wenn man sie nicht \237berstreifen kann.|"
     "Das Ende muss dem ersten Achter auf ganzer L\212nge genau folgen. Mindestens 10 Seildicken Ende stehen lassen und mit Spierenstich sichern.|"
@@ -761,6 +766,7 @@
 @start Knot5, data;       /* Palstek */
 @chunk char T5[] =
     "Palstek|"
+    "Palstek|"
     "Pfahlstich, Bulin|"
     "Schlaufe, die sich nicht zuzieht und nach der Last wieder leicht aufgeht: f\237r Pfahl, Ring, Bootsleine und zum Einbinden.|"
     "Nur am langen Seil belasten, nie die Schlaufe auseinanderziehen. Das lose Ende mit einem Spierenstich an der Schlaufe sichern, nicht am langen Seil.|"
@@ -922,6 +928,7 @@
 @start Knot6, data;       /* Kreuzknoten */
 @chunk char T6[] =
     "Kreuzknoten|"
+    "Kreuz-/knoten|"
     "Weberknoten, Reffknoten|"
     "Verbindet zwei gleich dicke Schn\237re: Pakete, Dreiecktuch, Halstuch. Liegt flach und l\212sst sich leicht \232ffnen.|"
     "Nicht f\237r Lasten und nie zur Sicherung von Menschen. Liegen die kurzen Enden auf verschiedenen Seiten, ist der Knoten falsch und rutscht.|"
@@ -1004,6 +1011,7 @@
 @start Knot7, data;       /* Schotenstek */
 @chunk char T7[] =
     "Schotenstek|"
+    "Schoten-/stek|"
     "Schotenstich, einfacher Schotstek|"
     "Verbindet zwei Seile, auch wenn sie verschieden dick sind. H\212lt auch an der \205se einer Zeltplane.|"
     "Nicht zur Sicherung von Menschen. Ohne Zug kann er sich lockern. Beide kurzen Enden liegen auf derselben Seite.|"
@@ -1127,6 +1135,7 @@
 @start Knot8, data;       /* Doppelter Schotenstek */
 @chunk char T8[] =
     "Doppelter Schotenstek|"
+    "Doppelter/Schotenstek|"
     "doppelter Schotstek|"
     "Wie der Schotenstek, aber sicherer: f\237r glatte oder sehr verschieden dicke Seile.|"
     "Nicht zur Sicherung von Menschen. Die beiden Windungen liegen nebeneinander und nicht \237bereinander.|"
@@ -1270,6 +1279,7 @@
 @start Knot9, data;       /* Spierenstich */
 @chunk char T9[] =
     "Spierenstich|"
+    "Spieren-/stich|"
     "Sicherungsknoten|"
     "Sichert das lose Ende eines anderen Knotens am stehenden Seil (hier blau), damit sich nichts l\232sen kann.|"
     "Dicht an den Knoten schieben, den er sichern soll. Mastwurf, Palstek und Achter werden so gesichert.|"
@@ -1373,6 +1383,7 @@
 @start Knot10, data;       /* Fischerknoten */
 @chunk char T10[] =
     "Fischerknoten|"
+    "Fischer-/knoten|"
     "zwei Spierenstiche|"
     "Verbindet zwei d\237nne, gleich dicke Schn\237re. Zwei Spierenstiche, die sich gegeneinander ziehen.|"
     "F\237r Reepschnur-Schlingen zum Klettern jeden Spierenstich doppelt legen und das von Fachleuten zeigen lassen.|"
@@ -1522,6 +1533,7 @@
 @start Knot11, data;       /* Bandschlingenknoten */
 @chunk char T11[] =
     "Bandschlingenknoten|"
+    "Bandschlingen-/knoten|"
     "Wasserknoten|"
     "Verbindet flaches Schlauchband zu einer Schlinge, zum Beispiel f\237r die Slackline oder am Baum.|"
     "Kann mit der Zeit rutschen: Enden mindestens 10 cm lang lassen und vor jeder Benutzung pr\237fen.|"
@@ -1691,6 +1703,7 @@
 @start Knot12, data;       /* Halber Schlag */
 @chunk char T12[] =
     "Halber Schlag|"
+    "Halber/Schlag|"
     "Halbschlag|"
     "F\237hrt lange Gegenst\212nde beim Hochziehen, damit sie gerade h\212ngen. Ein Baustein f\237r viele andere Knoten.|"
     "H\212lt allein nicht. Immer nur zusammen mit einem anderen Knoten benutzen.|"
@@ -1746,6 +1759,7 @@
 @start Knot13, data;       /* Mastwurf gelegt */
 @chunk char T13[] =
     "Mastwurf gelegt|"
+    "Mastwurf/gelegt|"
     "Webeleinstek, Achterschlinge|"
     "Schnellste Befestigung, wenn man sie \237ber das Ende streifen kann: Strahlrohr, Pfosten, Karabiner.|"
     "Mit einem Spierenstich sichern. Dreht sich die Stange, kann er sich l\232sen.|"
@@ -1870,6 +1884,7 @@
 @start Knot14, data;       /* Mastwurf gestochen */
 @chunk char T14[] =
     "Mastwurf gestochen|"
+    "Mastwurf/gestochen|"
     "Webeleinstek|"
     "Derselbe Knoten f\237r B\212ume und Gel\212nder, \237ber die man nichts streifen kann. Anfang und Ende vieler B\237nde.|"
     "Mit einem Spierenstich sichern. Dreht sich die Stange, kann er sich l\232sen.|"
@@ -1957,6 +1972,7 @@
 @start Knot15, data;       /* Zimmermannsschlag */
 @chunk char T15[] =
     "Zimmermannsschlag|"
+    "Zimmermanns-/schlag|"
     "Zimmermannsstek, Balkenstek|"
     "Zieht Balken und St\212mme und beginnt den Diagonalbund. Je st\212rker der Zug, desto fester h\212lt er.|"
     "Mindestens drei volle T\232rns. H\212lt nur unter Zug; ohne Last f\212llt er auf.|"
@@ -2082,6 +2098,7 @@
 @start Knot16, data;       /* Doppelter Ankerstich */
 @chunk char T16[] =
     "Doppelter Ankerstich|"
+    "Doppelter/Ankerstich|"
     "Ankerstich|"
     "H\212ngt eine Schlinge oder ein doppeltes Seil an Ring, Stange oder Ger\212t.|"
     "Beide Seilteile gleich belasten. Bei Zug an nur einem Seil rutscht er.|"
@@ -2153,6 +2170,7 @@
 @start Knot17, data;       /* Zwei halbe Schl212ge */
 @chunk char T17[] =
     "Zwei halbe Schl\212ge|"
+    "Zwei halbe/Schl\212ge|"
     "Rundt\232rn mit zwei halben Schl\212gen|"
     "Sehr sicher an Baum, Ring oder Gel\212nder: f\237r Abspannungen, H\212ngematte und Boot. L\212sst sich auch unter Zug l\232sen.|"
     "Beide halben Schl\212ge gehen in dieselbe Richtung und sehen am Seil aus wie ein Mastwurf.|"
@@ -2283,6 +2301,7 @@
 @start Knot18, data;       /* Halbmastwurf */
 @chunk char T18[] =
     "Halbmastwurf|"
+    "Halbmast-/wurf|"
     "HMS-Knoten|"
     "Bremsknoten zum Halten, Ablassen und zur Selbstrettung. Das Seil l\212uft gebremst durch den Karabiner.|"
     "Das Bremsseil nie loslassen. HMS-Karabiner verwenden und verriegeln. Nur nach Ausbildung und unter Aufsicht einsetzen.|"
@@ -2355,6 +2374,7 @@
 @start Knot19, data;       /* Prusikknoten */
 @chunk char T19[] =
     "Prusikknoten|"
+    "Prusik-/knoten|"
     "Prusik|"
     "Klemmt an einem dickeren Seil, sobald man daran zieht, und l\212sst sich ohne Last verschieben.|"
     "Die Schnur muss deutlich d\237nner sein als das Seil. Nasse oder vereiste Seile halten schlechter: mehr Windungen machen.|"
@@ -2489,6 +2509,7 @@
 @start Knot20, data;       /* Zeltspannknoten */
 @chunk char T20[] =
     "Zeltspannknoten|"
+    "Zeltspann-/knoten|"
     "verstellbare Schlaufe, Spannerknoten|"
     "Schlaufe um den Hering, mit der sich die Zeltleine nachspannen l\212sst: schieben zum Spannen, unter Zug h\212lt er.|"
     "Auf glatten Leinen eine Windung mehr machen. Nach Regen nachspannen.|"
@@ -2646,6 +2667,7 @@
 
 @start Knot21, data;       /* Kreuzbund */
 @chunk char T21[] =
+    "Kreuzbund|"
     "Kreuzbund|"
     "|"
     "Verbindet zwei Stangen im rechten Winkel: f\237r Lagertisch, Bank, Mast und Kohtenkreuz.|"
@@ -2997,6 +3019,7 @@
 @start Knot22, data;       /* Diagonalbund */
 @chunk char T22[] =
     "Diagonalbund|"
+    "Diagonal-/bund|"
     "|"
     "Verbindet Stangen, die sich schr\212g kreuzen und auseinanderfedern: Streben an T\237rmen und Toren.|"
     "Erst mit dem Zimmermannsschlag die Stangen fest zusammenziehen, sonst wird der Bund locker.|"
@@ -3143,6 +3166,7 @@
 @start Knot23, data;       /* Parallelbund */
 @chunk char T23[] =
     "Parallelbund|"
+    "Parallel-/bund|"
     "L\212ngsbund|"
     "Verl\212ngert Stangen: Fahnenmast, Bannermast. Zwei B\237nde mit Abstand halten besser als ein langer.|"
     "Die Stangen m\237ssen sich weit genug \237berlappen. Bei Masten immer mindestens zwei B\237nde setzen.|"

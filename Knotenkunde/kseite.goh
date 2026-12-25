@@ -133,7 +133,8 @@ static void
 PaintCard(word i)
 {
     static char t[40];
-    sword   x, y;
+    char   *p;                                  /* zweite Zeile */
+    sword   x, y, h;
     word    n = sVis[i];
     Boolean on = n == sSel;
 
@@ -145,14 +146,27 @@ PaintCard(word i)
     GrDrawRect(curGs, x + 1, y + 1, x + sCardW - 3, y + sCardH - 3);
     if (on) GrDrawRect(curGs, x + 2, y + 2, x + sCardW - 4, y + sCardH - 4);
     MemLock(OptrToHandle(knotText[n]));
-    DrawPic(FinalPic(n), x + 8, y + 6, sCardW - 18, sCardH - 25, 1, TRUE);
-    PaintStars(knotStars[n], x + 6, y + 6, 4);
+
+    /* Name: eine Zeile, wenn er passt, sonst zwei */
     KText(&cBlack);
-    Font(10, on);
+    Font(10, FALSE);
+    h = 15;
     t[0] = 0;
     AddField(t, KTXT(n), F_NAME);
-    if ((sword) GrTextWidth(curGs, t, 0) > sCardW - 6) Font(9, FALSE);
-    TextCenter(t, x + sCardW / 2, y + sCardH - 17);
+    if ((sword) GrTextWidth(curGs, t, 0) > sCardW - 8) {
+        t[0] = 0;
+        AddField(t, KTXT(n), F_CARD);
+        p = strchr(t, '/');
+        if (p) {
+            *p++ = 0;
+            h += 10;
+            TextCenter(p, x + sCardW / 2, y + sCardH - 15);
+        }
+    }
+    TextCenter(t, x + sCardW / 2, y + sCardH - h);
+
+    DrawPic(FinalPic(n), x + 8, y + 5, sCardW - 18, sCardH - h - 7, 1, TRUE);
+    PaintStars(knotStars[n], x + 6, y + 6, 4);
     MemUnlock(OptrToHandle(knotText[n]));
 }
 
@@ -188,21 +202,22 @@ PaintList(void)
 /* ---------- Ein Knoten ---------- */
 
 /***********************************************************************
- *              PaintInfo
+ *              InfoText
  ***********************************************************************
- * ZWECK:       Infoseite: links der fertige Knoten, rechts Art, Gruppe,
+ * ZWECK:       Text der Infoseite zeichnen oder nur messen: Art, Gruppe,
  *              Schwierigkeit, andere Namen, Zweck und Warnung.
+ * PARAMETER:   x, y, w  linke obere Ecke und Breite
+ *              fs       Schriftgroesse
+ *              draw     FALSE: nur messen
+ * RUECKGABE:   Hoehe des Textes
  ***********************************************************************/
-static void
-PaintInfo(void)
+static sword
+InfoText(sword x, sword y, sword w, word fs, Boolean draw)
 {
     static char t[MAX_FIELD];
-    sword x = sW * 42 / 100, y = HDR_H + 12, w = sW - x - MARGIN;
-    word  fs = sH > 420 ? 16 : 14, i;
-    sword lh = LineH(fs);
+    sword y0 = y, lh = LineH(fs);
+    word  i, len;
 
-    DrawPic(FinalPic(sSel), MARGIN + 6, HDR_H + 16,
-            x - MARGIN - 26, sH - HDR_H - FTR_H - 32, 1, TRUE);
     KText(&cBlack);
     Font(fs, FALSE);
     for (i = 0; i < 4; i++) {
@@ -211,34 +226,51 @@ PaintInfo(void)
         if (i == 0) AddField(t, STR(@StrArten), knotKind[sSel]);
         if (i == 1) AddField(t, STR(@StrWer), knotWho[sSel] - 1);
         if (i == 3) {
-            word len = strlen(t);
-
+            len = strlen(t);
             AddField(t, KTXT(sSel), F_ALIAS);
             if (!t[len]) break;                 /* kein anderer Name */
-            y += Wrap(t, x, y, w, lh, TRUE);
-            break;
         }
-        GrDrawText(curGs, x, y, t, 0);
-        if (i == 2) {
+        if (i == 2 && draw) {
             PaintStars(knotStars[sSel], x + (sword) GrTextWidth(curGs, t, 0) + 4,
-                       y + 4, 9);
+                       y + (sword) fs / 2 - 4, 9);
         }
-        y += lh;
+        y += Wrap(t, x, y, w, lh, draw);
     }
     y += lh / 2;
     t[0] = 0;
     AddField(t, KTXT(sSel), F_USE);
-    y += Wrap(t, x, y, w, lh, TRUE) + lh / 2;
+    y += Wrap(t, x, y, w, lh, draw) + lh / 2;
     KText(&cRed);
     Font(fs, TRUE);
-    GrDrawText(curGs, x, y, STR(@StrAchtung), 0);
+    if (draw) GrDrawText(curGs, x, y, STR(@StrAchtung), 0);
     y += lh;
     KText(&cBlack);
     Font(fs, FALSE);
     t[0] = 0;
     AddField(t, KTXT(sSel), F_WARN);
-    y += Wrap(t, x, y, w, lh, TRUE);
-    if (y + 8 < sH - FTR_H - 22) {
+    y += Wrap(t, x, y, w, lh, draw);
+    return y - y0;
+}
+
+/***********************************************************************
+ *              PaintInfo
+ ***********************************************************************
+ * ZWECK:       Infoseite: links der fertige Knoten, rechts der Text in
+ *              der groessten Schrift, die ins Fenster passt.
+ ***********************************************************************/
+static void
+PaintInfo(void)
+{
+    static const byte size[3] = { 14, 12, 10 };
+    sword x = sW * 40 / 100, y = HDR_H + 12, w = sW - x - MARGIN;
+    sword h = sH - FTR_H - 4 - y, th;
+    word  i;
+
+    DrawPic(FinalPic(sSel), MARGIN + 6, HDR_H + 16,
+            x - MARGIN - 26, sH - HDR_H - FTR_H - 32, 1, TRUE);
+    for (i = 0; i < 2 && InfoText(x, y, w, size[i], FALSE) > h; i++) ;
+    th = InfoText(x, y, w, size[i], TRUE);
+    if (th + 24 < h) {                          /* noch Platz fuer den Tipp */
         KText(&cGray);
         Font(12, FALSE);
         GrDrawText(curGs, x, sH - FTR_H - 20, STR(@StrLos), 0);
@@ -254,7 +286,7 @@ static void
 PaintStep(void)
 {
     static char t[MAX_FIELD];
-    word  fs = sH > 420 ? 18 : 16;
+    word  fs = sH > 420 ? 18 : 14;
     sword lh = LineH(fs), th, y, w = sW - 2 * MARGIN;
 
     t[0] = 0;

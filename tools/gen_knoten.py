@@ -115,7 +115,7 @@ def main():
     hier = os.path.dirname(os.path.abspath(__file__))
     o = ['/* Erzeugt von tools/gen_knoten.py aus tools/knoten.py - nicht von Hand',
          ' * aendern. Aufbau der Zahlenlisten: siehe gen_knoten.py und kbild.goh.',
-         ' * Texte: Name|auch genannt|Zweck|Achtung|Schritt 1|Schritt 2|... */', '',
+         ' * Texte: Name|Name auf zwei Zeilen|auch genannt|Zweck|Achtung|Schritt 1|... */', '',
          '#define NUM_KNOTS    %d' % len(K), '#define MAX_STEPS    %d' % max(len(k['schritte']) for k in K), '']
     gross = 0
     for n, k in enumerate(K):
@@ -141,7 +141,8 @@ def main():
             kopf.append(pos + len(d)); d += x
         d = kopf + d
         gross = max(gross, len(d) * 2)
-        felder = [k['name'], k['auch'], k['zweck'], k['achtung']] + [s['text'] for s in P]
+        zwei = knoten.TRENNUNG.get(k['name'], '/'.join(k['name'].rsplit(' ', 1)))
+        felder = [k['name'], zwei, k['auch'], k['zweck'], k['achtung']] + [s['text'] for s in P]
         assert all('|' not in x and len(x) < 230 for x in felder)
         o.append('@start Knot%d, data;       /* %s */' % (n, geos(k['name']).replace('\\', '')))
         o.append('@chunk char T%d[] =' % n)

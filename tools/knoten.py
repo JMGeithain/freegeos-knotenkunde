@@ -10,6 +10,15 @@ ARTEN = ['Grundlagen', 'Schlaufen', 'Verbinden', 'Befestigen', 'Bremsen und Klem
 P, F = 1, 2                 # Pfadfinder, Feuerwehr
 K = []
 
+# Trennstelle langer Namen fuer die Karten der Uebersicht (zweizeilig);
+# Namen aus zwei Woertern werden am letzten Leerzeichen getrennt
+TRENNUNG = {
+    'Grundbegriffe': 'Grund-/begriffe', 'Überhandknoten': 'Überhand-/knoten', 'Achterknoten': 'Achter-/knoten',
+    'Kreuzknoten': 'Kreuz-/knoten', 'Schotenstek': 'Schoten-/stek', 'Spierenstich': 'Spieren-/stich',
+    'Fischerknoten': 'Fischer-/knoten', 'Bandschlingenknoten': 'Bandschlingen-/knoten',
+    'Zimmermannsschlag': 'Zimmermanns-/schlag', 'Halbmastwurf': 'Halbmast-/wurf', 'Prusikknoten': 'Prusik-/knoten',
+    'Zeltspannknoten': 'Zeltspann-/knoten', 'Diagonalbund': 'Diagonal-/bund', 'Parallelbund': 'Parallel-/bund'}
+
 
 def knoten(name, auch, art, wer, stufe, zweck, achtung, *schritte):
     K.append(dict(name=name, auch=auch, art=art, wer=wer, stufe=stufe, zweck=zweck, achtung=achtung,

@@ -83,10 +83,22 @@ KText(const KColor *c)
     else GrSetTextColor(curGs, CF_INDEX, c->idx, 0, 0);
 }
 
+/***********************************************************************
+ *              Font
+ ***********************************************************************
+ * ZWECK:       Schrift einstellen. Auf dem Schirm die Systemschrift
+ *              (sFont, normalerweise Berkeley): Sie ist Punkt fuer Punkt
+ *              fuer den Bildschirm gezeichnet und in kleinen Groessen am
+ *              besten lesbar. Beim Drucken URW Sans, denn eine
+ *              Bitmap-Schrift wuerde auf dem Papier stufig.
+ * PARAMETER:   size  Punktgroesse. Berkeley gibt es in 9, 10, 12, 14 und
+ *                    18; andere Groessen auf dem Schirm vermeiden.
+ *              bold  TRUE: fett
+ ***********************************************************************/
 static void
 Font(word size, Boolean bold)
 {
-    GrSetFont(curGs, FID_DTC_URW_SANS, MakeWWFixed(size));
+    GrSetFont(curGs, sPrinting ? FID_DTC_URW_SANS : sFont, MakeWWFixed(size));
     if (bold) GrSetTextStyle(curGs, TS_BOLD, 0);
     else GrSetTextStyle(curGs, 0, TS_BOLD);
 }
