@@ -1,0 +1,32 @@
+KNOTENKUNDE 1.0 FöR FREEGEOS
+============================
+
+24 Themen: die wichtigsten Knoten von Pfadfindern und Feuerwehr, Schritt
+fÅr Schritt am Bildschirm oder als Blatt zum Ausdrucken.
+
+INSTALLATION
+  KNOTEN.GEO in den Ordner WORLD kopieren und "Knotenkunde" îffnen.
+  Einstellungen: GEOS.INI, Abschnitt [Knotenkunde]
+
+DRUCKEN (Strg+P)
+  Anleitung des gewÑhlten Knotens  eine A4-Seite mit allen Schritten
+  Heft                             alle angezeigten Knoten, je eine Seite
+  öbersichtsblatt                  alle angezeigten Knoten auf einer Seite
+  Knotenpass                       Liste zum Abhaken
+  Als Papier A4 einstellen.
+
+TASTEN
+  Pfeil links/rechts  blÑttern        Pfeil auf/ab  anderer Knoten
+  Enter  îffnen und weiter            Esc           öbersicht
+  Strg+A alle Schritte                Strg+N/V      nÑchster/voriger
+  F1     Hilfe
+
+HILFE
+  Hilfedatei "Knotenkunde Hilfe" (USERDATA\HELP), Kontext TOC.
+  Vorschlag: HILFE\HILFE-VORSCHLAG.TXT
+
+SICHERHEIT
+  Das Programm ersetzt keine Ausbildung. Knoten, an denen Menschen hÑngen,
+  immer von einer ausgebildeten Person prÅfen lassen.
+
+2026 (c) Johannes Mîller, Syhra - Apache-Lizenz 2.0

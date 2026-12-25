@@ -1,0 +1,222 @@
+/***********************************************************************
+ *
+ *  PROJEKT:   Knotenkunde 1.0 fuer FreeGEOS
+ *  DATEI:     kablauf.goh  -  Ablauf: laden, blaettern, Maus, Tastatur
+ *
+ ***********************************************************************/
+
+#pragma code_seg("LogicCode")
+
+/* Liste der Knoten, die zur gewaehlten Art oder Gruppe gehoeren */
+static void
+MakeVisible(void)
+{
+    word i;
+
+    sNumVis = 0;
+    for (i = 0; i < NUM_KNOTS; i++) {
+        if (sFilter == KIND_ALL || knotKind[i] == sFilter ||
+            (sFilter == KIND_SCOUT && (knotWho[i] & WHO_SCOUT)) ||
+            (sFilter == KIND_FIRE && (knotWho[i] & WHO_FIRE))) {
+            sVis[sNumVis++] = (byte) i;
+        }
+    }
+}
+
+/* Platz des gewaehlten Knotens in sVis; nicht dabei: 0xffff */
+static word
+SelPos(void)
+{
+    word i;
+
+    for (i = 0; i < sNumVis; i++) if (sVis[i] == sSel) return i;
+    return 0xffff;
+}
+
+/* Knoten waehlen: seinen Block sperren, den alten freigeben */
+static void
+LoadKnot(word n)
+{
+    MemLock(OptrToHandle(knotText[n]));
+    MemUnlock(OptrToHandle(knotText[sSel]));
+    sSel = n;
+}
+
+static void
+Enable(optr o, Boolean on)
+{
+    if (on) @send o::MSG_GEN_SET_ENABLED(VUM_DELAYED_VIA_UI_QUEUE);
+    else @send o::MSG_GEN_SET_NOT_ENABLED(VUM_DELAYED_VIA_UI_QUEUE);
+}
+
+/***********************************************************************
+ *              ShowView
+ ***********************************************************************
+ * ZWECK:       Ansicht wechseln, Knoepfe nachziehen, neu zeichnen.
+ * PARAMETER:   view  V_LIST, V_KNOT oder V_ALL
+ *              step  0 = Infoseite, sonst Schritt
+ ***********************************************************************/
+static void
+ShowView(word view, word step)
+{
+    sView = view;
+    sStep = step;
+    /* in der Uebersicht muss der gewaehlte Knoten zu sehen sein */
+    if (view == V_LIST && SelPos() == 0xffff && sNumVis) LoadKnot(sVis[0]);
+    Enable(@KBList, view != V_LIST);
+    Enable(@KBPrev, view == V_KNOT && step > 0);
+    Enable(@KBNext, view == V_LIST || (view == V_KNOT && step < knotSteps[sSel]));
+    Redraw();
+}
+
+/* Weiter: von der Uebersicht zum Knoten, dann Schritt fuer Schritt */
+static void
+GoNext(void)
+{
+    if (sView == V_LIST) ShowView(V_KNOT, 0);
+    else if (sView == V_KNOT && sStep < knotSteps[sSel]) ShowView(V_KNOT, sStep + 1);
+}
+
+static void
+GoPrev(void)
+{
+    if (sView == V_KNOT && sStep) ShowView(V_KNOT, sStep - 1);
+}
+
+/***********************************************************************
+ *              GoKnot
+ ***********************************************************************
+ * ZWECK:       In der Liste sVis um d Plaetze weitergehen. In der
+ *              Uebersicht wandert die Markierung, sonst erscheint die
+ *              Infoseite (oder alle Schritte) des neuen Knotens.
+ ***********************************************************************/
+static void
+GoKnot(sword d)
+{
+    word i = SelPos();
+
+    if (i == 0xffff) i = 0;
+    else if ((sword) i + d >= 0 && i + d < sNumVis) i += d;
+    else return;
+    LoadKnot(sVis[i]);
+    ShowView(sView, 0);
+}
+
+/* ---------- Maus und Tastatur ---------- */
+
+/***********************************************************************
+ *              HandleClick
+ ***********************************************************************
+ * ZWECK:       Mausklick je nach Ansicht auswerten.
+ * AUFGERUFEN:  MSG_META_START_SELECT
+ * PARAMETER:   x, y  Punkt in der Zeichenflaeche
+ ***********************************************************************/
+static void
+HandleClick(sword x, sword y)
+{
+    word  i, c;
+    sword w, h;
+
+    x -= MARGIN;
+    if (x < 0 || y < HDR_H + 4) return;
+    if (sView == V_LIST) {
+        if (!sNumVis || y >= sH - FTR_H || x >= (sword) sCols * sCardW) return;
+        i = x / sCardW + (y - HDR_H - 4) / sCardH * sCols;
+        if (i < sNumVis) {
+            LoadKnot(sVis[i]);
+            ShowView(V_KNOT, 0);
+        }
+        return;
+    }
+    if (y >= sH - FTR_H) {                      /* Nummernfelder */
+        i = x / BOX_W;
+        if (i <= knotSteps[sSel]) ShowView(V_KNOT, i);
+        return;
+    }
+    if (sView == V_ALL) {                       /* kleines Bild: gross zeigen */
+        c = AllCols();
+        w = (sW - 2 * MARGIN) / c;
+        h = (sH - HDR_H - FTR_H - 8) / ((knotSteps[sSel] + c - 1) / c);
+        i = x / w + (y - HDR_H - 4) / h * c;
+        if (x < (sword) c * w && i < knotSteps[sSel]) ShowView(V_KNOT, i + 1);
+        return;
+    }
+    if (x > sW / 2) GoNext();                   /* rechte/linke Haelfte */
+    else GoPrev();
+}
+
+/***********************************************************************
+ *              HandleKey
+ ***********************************************************************
+ * ZWECK:       Taste auswerten. Uebersicht: Pfeile waehlen, Enter
+ *              oeffnet. Knoten: links/rechts blaettern, Esc zurueck.
+ * AUFGERUFEN:  MSG_META_KBD_CHAR
+ * PARAMETER:   ch  Zeichen, im oberen Byte die Zeichenklasse
+ * RUECKGABE:   TRUE, wenn die Taste verbraucht ist
+ ***********************************************************************/
+static Boolean
+HandleKey(word ch)
+{
+    Boolean list = sView == V_LIST;
+
+    if ((ch >> 8) != CS_CONTROL) {
+        if ((byte) ch != ' ') return FALSE;
+        GoNext();
+        return TRUE;
+    }
+    switch ((byte) ch) {
+    case VC_ENTER:
+        GoNext();
+        return TRUE;
+    case VC_RIGHT:
+        if (list) GoKnot(1);
+        else GoNext();
+        return TRUE;
+    case VC_LEFT:
+        if (list) GoKnot(-1);
+        else GoPrev();
+        return TRUE;
+    case VC_DOWN:
+        GoKnot(list ? sCols : 1);
+        return TRUE;
+    case VC_UP:
+        GoKnot(list ? -(sword) sCols : -1);
+        return TRUE;
+    case VC_HOME:
+        if (!list) ShowView(V_KNOT, 0);
+        return TRUE;
+    case VC_END:
+        if (!list) ShowView(V_KNOT, knotSteps[sSel]);
+        return TRUE;
+    case VC_ESCAPE:
+        if (!list) ShowView(V_LIST, 0);
+        return TRUE;
+    case VC_F1:
+        HelpSendHelpNotification(HT_NORMAL_HELP, "TOC", HELP_FILE);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+/* ---------- Einstellungen in GEOS.INI ---------- */
+
+static void
+ReadSettings(void)
+{
+    word w;
+
+    if (!InitFileReadInteger(INI_CAT, "Knoten", &w) && w < NUM_KNOTS) sSel = w;
+    if (!InitFileReadInteger(INI_CAT, "Seil", &w) && w < NUM_ROPE) sRope = w;
+    if (!InitFileReadInteger(INI_CAT, "Hervorheben", &w)) sHot = (w != 0);
+}
+
+static void
+WriteSettings(void)
+{
+    InitFileWriteInteger(INI_CAT, "Knoten", sSel);
+    InitFileWriteInteger(INI_CAT, "Seil", sRope);
+    InitFileWriteInteger(INI_CAT, "Hervorheben", sHot ? 1 : 0);
+    InitFileCommit();
+}
+
+#pragma code_seg()

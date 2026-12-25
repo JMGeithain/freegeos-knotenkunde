@@ -1,0 +1,216 @@
+/***********************************************************************
+ *
+ *  PROJEKT:   Knotenkunde 1.0 fuer FreeGEOS
+ *  DATEI:     kdruck.goh  -  die Druckseiten
+ *
+ *  Alle Seiten sind A4 hoch (PAGE_W x PAGE_H Punkt, 1 Punkt = 1/72 Zoll).
+ *  Gezeichnet wird mit den Funktionen aus kbild.goh in curGs.
+ *
+ ***********************************************************************/
+
+#pragma code_seg("PrintCode")
+
+#define PRT_SUB      16         /* 1/16 Punkt Feinheit, siehe DrawPic */
+#define PRT_L        40         /* Satzspiegel */
+#define PRT_R        (PAGE_W - 40)
+#define PRT_T        36
+#define PRT_GRID     208        /* Anleitung: ab hier die Schritte */
+#define PRT_BOTTOM   (PAGE_H - 56)
+
+/* duenner grauer Rahmen */
+static void
+PrintBox(sword x, sword y, sword w, sword h)
+{
+    KLine(&cGray);
+    GrSetLineWidth(curGs, 0x8000L);             /* 0,5 Punkt */
+    GrDrawRect(curGs, x, y, x + w, y + h);
+}
+
+/* Fusszeile: Sicherheitshinweis, darunter Programmname und, bei der
+ * Anleitung (legend), die Erklaerung der Farben */
+static void
+PrintFooter(Boolean legend)
+{
+    KText(&cGray);
+    Font(8, FALSE);
+    GrDrawText(curGs, PRT_L, PRT_BOTTOM + 8, STR(@StrHinweis), 0);
+    if (legend) GrDrawText(curGs, PRT_L, PRT_BOTTOM + 19, STR(@StrLegende), 0);
+    TextRight(STR(@StrFuss), PRT_R, PRT_BOTTOM + 19);
+}
+
+/***********************************************************************
+ *              PrintGuide
+ ***********************************************************************
+ * ZWECK:       Anleitung auf einer Seite: Name, Zweck, Warnung und Bild
+ *              des fertigen Knotens, darunter alle Schritte mit Bild und
+ *              Text in zwei Spalten.
+ * AUFGERUFEN:  MSG_PRINT_START_PRINTING
+ ***********************************************************************/
+static void
+PrintGuide(void)
+{
+    static char t[MAX_FIELD];
+    word  i, n = knotSteps[sSel], rows = (n + 1) / 2, len;
+    sword x, y = PRT_T, w = (PRT_R - PRT_L) / 2, h;
+
+    /* Kopf: links Text, rechts der fertige Knoten */
+    DrawPic(FinalPic(sSel), 375, PRT_T, PRT_R - 375, PRT_GRID - PRT_T - 14, PRT_SUB, TRUE);
+    KText(&cBlack);
+    Font(26, TRUE);
+    t[0] = 0;
+    AddField(t, KTXT(sSel), F_NAME);
+    GrDrawText(curGs, PRT_L, y, t, 0);
+    y += 34;
+    Font(11, FALSE);
+    t[0] = 0;
+    AddField(t, STR(@StrArten), knotKind[sSel]);
+    strcat(t, ",  ");
+    AddField(t, STR(@StrWer), knotWho[sSel] - 1);
+    strcat(t, ",  ");
+    AddField(t, STR(@StrInfo), 2);
+    AddNum(t, knotStars[sSel]);
+    strcat(t, STR(@StrVon));
+    AddNum(t, NUM_STARS);
+    GrDrawText(curGs, PRT_L, y, t, 0);
+    y += 15;
+    t[0] = 0;
+    AddField(t, STR(@StrInfo), 3);
+    len = strlen(t);
+    AddField(t, KTXT(sSel), F_ALIAS);
+    if (t[len]) GrDrawText(curGs, PRT_L, y, t, 0);
+    y += 20;
+    t[0] = 0;
+    AddField(t, KTXT(sSel), F_USE);
+    y += Wrap(t, PRT_L, y, 320, 13, TRUE) + 5;
+    KText(&cRed);
+    Font(11, TRUE);
+    GrDrawText(curGs, PRT_L, y, STR(@StrAchtung), 0);
+    y += 14;
+    KText(&cBlack);
+    Font(11, FALSE);
+    t[0] = 0;
+    AddField(t, KTXT(sSel), F_WARN);
+    Wrap(t, PRT_L, y, 320, 13, TRUE);
+
+    /* Schritte: Rahmen, Nummer, Bild, Text */
+    h = (PRT_BOTTOM - PRT_GRID) / 3;
+    if (rows == 2) h = h * 5 / 4;
+    for (i = 0; i < n; i++) {
+        x = PRT_L + (sword) (i % 2) * w;
+        y = PRT_GRID + (sword) (i / 2) * h;
+        PrintBox(x, y, w, h);
+        DrawPic(StepPic(sSel, i + 1), x + 16, y + 10, w - 32, h - 66, PRT_SUB, FALSE);
+        KText(&cBlack);
+        Font(16, TRUE);
+        t[0] = 0;
+        AddNum(t, i + 1);
+        GrDrawText(curGs, x + 6, y + 4, t, 0);
+        Font(10, FALSE);
+        t[0] = 0;
+        AddField(t, KTXT(sSel), F_STEP + i + 1);
+        Wrap(t, x + 8, y + h - 52, w - 16, 12, TRUE);
+    }
+    PrintFooter(sHot);
+}
+
+/***********************************************************************
+ *              PrintSheet
+ ***********************************************************************
+ * ZWECK:       Uebersichtsblatt: alle angezeigten Knoten als Karten mit
+ *              Bild und Namen, vier in einer Reihe. Zum Aushaengen.
+ * AUFGERUFEN:  MSG_PRINT_START_PRINTING
+ ***********************************************************************/
+static void
+PrintSheet(void)
+{
+    static char t[MAX_FIELD];
+    word  i, n;
+    sword x, y, w = (PRT_R - PRT_L) / 4, h = (PRT_BOTTOM - PRT_T - 36) / 6;
+
+    KText(&cBlack);
+    Font(22, TRUE);
+    GrDrawText(curGs, PRT_L, PRT_T, STR(@StrTitel), 0);
+    Font(11, FALSE);
+    t[0] = 0;
+    AddNum(t, sNumVis);
+    strcat(t, STR(@StrKnoten));
+    TextRight(t, PRT_R, PRT_T + 10);
+    for (i = 0; i < sNumVis; i++) {
+        n = sVis[i];
+        x = PRT_L + (sword) (i % 4) * w;
+        y = PRT_T + 36 + (sword) (i / 4) * h;
+        MemLock(OptrToHandle(knotText[n]));
+        PrintBox(x, y, w, h);
+        DrawPic(FinalPic(n), x + 8, y + 6, w - 16, h - 36, PRT_SUB, TRUE);
+        KText(&cBlack);
+        Font(10, TRUE);
+        t[0] = 0;
+        AddField(t, KTXT(n), F_NAME);
+        TextCenter(t, x + w / 2, y + h - 27);
+        KText(&cGray);
+        Font(7, FALSE);
+        t[0] = 0;
+        AddField(t, KTXT(n), F_ALIAS);
+        TextCenter(t, x + w / 2, y + h - 13);
+        MemUnlock(OptrToHandle(knotText[n]));
+    }
+    PrintFooter(FALSE);
+}
+
+/***********************************************************************
+ *              PrintPass
+ ***********************************************************************
+ * ZWECK:       Knotenpass: Liste der angezeigten Knoten mit Kaestchen
+ *              fuer "geuebt", "sicher", "blind" und Platz fuer Datum und
+ *              Unterschrift. Fuer Gruppenstunde und Jugendfeuerwehr.
+ * AUFGERUFEN:  MSG_PRINT_START_PRINTING
+ ***********************************************************************/
+static void
+PrintPass(void)
+{
+    /* linke Kanten der Spalten: Bild, Name, drei Kaestchen, Datum, Ende */
+    static const sword col[7] = { 40, 96, 252, 296, 340, 384, 555 };
+    static char t[80];
+    word  i, k, n;
+    sword y, h = 27;
+
+    KText(&cBlack);
+    Font(22, TRUE);
+    GrDrawText(curGs, PRT_L, PRT_T, STR(@StrPass), 0);
+    Font(11, FALSE);
+    for (i = 0; i < 2; i++) {                   /* Name: ___  Gruppe: ___ */
+        t[0] = 0;
+        AddField(t, STR(@StrPassKopf), i);
+        GrDrawText(curGs, i ? 330 : PRT_L, PRT_T + 38, t, 0);
+        KLine(&cGray);
+        GrSetLineWidth(curGs, 0x8000L);
+        GrDrawLine(curGs, i ? 374 : 76, PRT_T + 51, i ? PRT_R : 316, PRT_T + 51);
+    }
+    y = PRT_T + 64;
+    Font(9, TRUE);
+    KText(&cBlack);
+    for (k = 1; k < 6; k++) {                   /* Spaltenkoepfe */
+        t[0] = 0;
+        AddField(t, STR(@StrPassSpalten), k - 1);
+        GrDrawText(curGs, col[k] + 4, y, t, 0);
+    }
+    y += 14;
+    for (i = 0; i < sNumVis; i++, y += h) {
+        n = sVis[i];
+        MemLock(OptrToHandle(knotText[n]));
+        PrintBox(PRT_L, y, PRT_R - PRT_L, h);
+        DrawPic(FinalPic(n), col[0] + 3, y + 2, col[1] - col[0] - 6, h - 4, PRT_SUB, TRUE);
+        KText(&cBlack);
+        Font(11, FALSE);
+        t[0] = 0;
+        AddField(t, KTXT(n), F_NAME);
+        GrDrawText(curGs, col[1] + 4, y + 7, t, 0);
+        for (k = 2; k < 5; k++) PrintBox(col[k] + 10, y + 7, 13, 13);
+        KLine(&cGray);
+        GrDrawLine(curGs, col[5], y, col[5], y + h);
+        MemUnlock(OptrToHandle(knotText[n]));
+    }
+    PrintFooter(FALSE);
+}
+
+#pragma code_seg()

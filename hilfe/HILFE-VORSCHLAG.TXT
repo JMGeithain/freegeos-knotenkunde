@@ -1,0 +1,27 @@
+Vorschlag für die Hilfedatei "Knotenkunde Hilfe" (USERDATA\HELP)
+Das Programm ruft den Kontext TOC auf ("?" in der Titelleiste und F1).
+
+--- Kontext: TOC ---
+
+KNOTENKUNDE
+
+Knotenkunde erklärt die wichtigsten Knoten von Pfadfindern und Feuerwehr.
+Klicken Sie in der Übersicht auf einen Knoten und blättern Sie mit "Weiter"
+durch die Schritte. "Alle Schritte" zeigt die ganze Anleitung auf einmal.
+
+Bilder: Das Stück Seil, das in einem Schritt dazukommt, ist kräftig gefärbt.
+Die rote Kappe ist das lose Ende. Der Pfeil zeigt, wohin es geht; am Schluss
+zeigen Pfeile, wo gezogen wird. Beim Verbinden zweier Seile ist das zweite
+blau.
+
+Auswahl: "Knoten - Anzeigen" beschränkt die Übersicht auf Pfadfinder,
+Feuerwehr oder eine Art. Punkte: Ein Punkt ist leicht, drei sind schwierig.
+
+Drucken: Im Druckdialog wählen Sie die Anleitung des gewählten Knotens, ein
+Heft mit allen angezeigten Knoten, das Übersichtsblatt oder den Knotenpass zum
+Abhaken. Stellen Sie als Papier A4 ein.
+
+Optionen: Seilfarbe und "Neues Stück hervorheben".
+
+Sicherheit: Das Programm ersetzt keine Ausbildung. Knoten, an denen Menschen
+hängen, müssen immer von einer ausgebildeten Person geprüft werden.

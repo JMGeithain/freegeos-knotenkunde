@@ -1,0 +1,549 @@
+/***********************************************************************
+ *
+ *  PROJEKT:   Knotenkunde 1.0 fuer FreeGEOS
+ *  DATEI:     kbild.goh  -  Seile und Texte zeichnen
+ *
+ *  Ein Bild ist eine Liste von Zahlen aus kdaten.goh: zuerst das
+ *  umschliessende Rechteck (l, t, r, b), dann Befehle bis zur 0. Ein Seil
+ *  ist 50 Einheiten dick. Die Seilstuecke stehen schon in der richtigen
+ *  Reihenfolge, untere zuerst; so entstehen die Kreuzungen beim
+ *  Uebermalen von selbst. DrawPic passt das Bild in ein beliebiges
+ *  Rechteck ein, auf dem Schirm wie auf dem Drucker.
+ *
+ ***********************************************************************/
+
+/* Befehle in den Bildern (siehe tools/gen_knoten.py) */
+#define PIC_END      0
+#define PIC_ROPE     1          /* art n lx ly rx ry, dann n-1 mal dl dr */
+#define PIC_POLE     2          /* art x y (4 Ecken; 1-2, 3-4 = Kanten) */
+#define PIC_DISC     3          /* x y radius: Pfahl von oben */
+#define PIC_ARROW    4          /* x1 y1 x2 y2 ux uy */
+
+/* art bei PIC_ROPE: Bit 0-1 Farbe, Bit 2 neu, Bit 4 Kappe am Anfang,
+ * Bit 5 Kappe am Ende */
+#define ROPE_COLOR   0x03
+#define ROPE_NEW     0x04
+#define ROPE_CAP1    0x10
+#define ROPE_CAP2    0x20
+
+#define MAX_ROPE     40         /* Stuetzstellen je Stueck (gen_knoten.py) */
+
+/* Farbe: Index fuer 16 Farben, dazu der genaue Farbton */
+typedef struct {
+    byte idx, r, g, b;
+} KColor;
+
+static const KColor cWhite  = { C_WHITE,       255, 255, 255 };
+static const KColor cBlack  = { C_BLACK,         0,   0,   0 };
+static const KColor cBlue   = { C_BLUE,          0,  72, 160 };
+static const KColor cRed    = { C_RED,         190,   0,  20 };
+static const KColor cGray   = { C_DARK_GRAY,   110, 110, 116 };
+static const KColor cLight  = { C_LIGHT_GRAY,  214, 218, 224 };
+static const KColor cSky    = { C_WHITE,       232, 242, 252 };
+
+/* Seilfarben (Menue Optionen): normal und hervorgehoben */
+static const KColor ropeCol[NUM_ROPE][2] = {
+    { { C_YELLOW,      240, 214, 148 }, { C_LIGHT_RED,   250, 148,  50 } },  /* natur */
+    { { C_LIGHT_RED,   240, 156, 146 }, { C_RED,         214,  40,  40 } },  /* rot */
+    { { C_WHITE,       246, 246, 244 }, { C_YELLOW,      255, 206,  50 } },  /* weiss */
+    { { C_LIGHT_GREEN, 178, 222, 160 }, { C_GREEN,        56, 156,  70 } }   /* gruen */
+};
+/* das zweite Seil ist immer blau */
+static const KColor ropeB[2] = {
+    { C_LIGHT_CYAN,  142, 186, 242 }, { C_LIGHT_BLUE,   50, 114, 228 }
+};
+/* Stangen: Holz, Metall, dickes Seil (Prusik) */
+static const KColor poleCol[3] = {
+    { C_BROWN,      186, 136,  84 },
+    { C_LIGHT_GRAY, 192, 198, 206 },
+    { C_LIGHT_GRAY, 222, 222, 218 }
+};
+
+#pragma code_seg("DrawCode")
+
+/* ---------- Farben und Text ---------- */
+
+/* Flaechen-, Linien- und Textfarbe setzen */
+static void
+KArea(const KColor *c)
+{
+    if (sRgb) GrSetAreaColor(curGs, CF_RGB, c->r, c->g, c->b);
+    else GrSetAreaColor(curGs, CF_INDEX, c->idx, 0, 0);
+}
+static void
+KLine(const KColor *c)
+{
+    if (sRgb) GrSetLineColor(curGs, CF_RGB, c->r, c->g, c->b);
+    else GrSetLineColor(curGs, CF_INDEX, c->idx, 0, 0);
+}
+static void
+KText(const KColor *c)
+{
+    if (sRgb) GrSetTextColor(curGs, CF_RGB, c->r, c->g, c->b);
+    else GrSetTextColor(curGs, CF_INDEX, c->idx, 0, 0);
+}
+
+static void
+Font(word size, Boolean bold)
+{
+    GrSetFont(curGs, FID_DTC_URW_SANS, MakeWWFixed(size));
+    if (bold) GrSetTextStyle(curGs, TS_BOLD, 0);
+    else GrSetTextStyle(curGs, 0, TS_BOLD);
+}
+
+/* Text rechtsbuendig an x, Text mittig um x */
+static void
+TextRight(const char *s, sword x, sword y)
+{
+    GrDrawText(curGs, x - (sword) GrTextWidth(curGs, s, 0), y, s, 0);
+}
+static void
+TextCenter(const char *s, sword x, sword y)
+{
+    GrDrawText(curGs, x - (sword) GrTextWidth(curGs, s, 0) / 2, y, s, 0);
+}
+
+/* Zahl an einen Text anhaengen */
+static void
+AddNum(char *d, word n)
+{
+    UtilHex32ToAscii(d + strlen(d), n, UHTAF_NULL_TERMINATE);
+}
+
+/***********************************************************************
+ *              AddField
+ ***********************************************************************
+ * ZWECK:       Das n-te Feld einer Liste "a|b|c" an einen Text haengen.
+ * PARAMETER:   d  Ziel
+ *              s  Liste
+ *              n  Feldnummer ab 0
+ ***********************************************************************/
+static void
+AddField(char *d, const char *s, word n)
+{
+    while (n && *s) {
+        if (*s++ == '|') n--;
+    }
+    d += strlen(d);
+    while (*s && *s != '|') *d++ = *s++;
+    *d = 0;
+}
+
+/* Zeilenhoehe zur Schriftgroesse */
+static sword
+LineH(word size)
+{
+    return (sword) (size + size / 4 + 1);
+}
+
+/***********************************************************************
+ *              Wrap
+ ***********************************************************************
+ * ZWECK:       Text mit Zeilenumbruch an Wortgrenzen zeichnen oder nur
+ *              messen. Die Schrift muss schon eingestellt sein.
+ * PARAMETER:   s     Text
+ *              x, y  linke obere Ecke
+ *              w     Breite
+ *              lh    Zeilenhoehe
+ *              draw  FALSE: nur messen
+ * RUECKGABE:   Hoehe aller Zeilen
+ ***********************************************************************/
+static sword
+Wrap(const char *s, sword x, sword y, sword w, sword lh, Boolean draw)
+{
+    word  start = 0, end = 0, i = 0;    /* Zeile = s[start..end) */
+    sword lines = 1;
+
+    for (;;) {
+        while (s[i] == ' ') i++;
+        while (s[i] && s[i] != ' ') i++;        /* i hinter dem naechsten Wort */
+        if (end > start && (sword) GrTextWidth(curGs, s + start, i - start) > w) {
+            if (draw) GrDrawText(curGs, x, y, s + start, end - start);
+            y += lh;
+            lines++;
+            start = end;
+            while (s[start] == ' ') start++;
+        }
+        end = i;
+        if (!s[i]) break;
+    }
+    if (draw && end > start) GrDrawText(curGs, x, y, s + start, end - start);
+    return lines * lh;
+}
+
+/* ---------- Linien und Pfeile ---------- */
+
+/* Feinheit der Zeichnung: 1 = Bildschirm, sonst Drucken mit penSub
+ * Einheiten je Punkt (siehe BeginFine) */
+static word penSub = 1;
+
+/***********************************************************************
+ *              BeginFine / EndFine
+ ***********************************************************************
+ * ZWECK:       Fuer den Druck feiner als 1/72 Zoll zeichnen: Danach gelten
+ *              Koordinaten in 1/sub Punkt. Mit sub = 1 aendert sich nichts.
+ ***********************************************************************/
+static void
+BeginFine(word sub)
+{
+    GrSaveState(curGs);
+    penSub = sub;
+    if (sub > 1) GrApplyScale(curGs, 0x10000L / sub, 0x10000L / sub);
+}
+static void
+EndFine(void)
+{
+    penSub = 1;
+    GrRestoreState(curGs);
+}
+
+/* ganzzahlige Wurzel */
+static word
+Root(dword v)
+{
+    dword r = 0, b = 0x40000000UL;
+
+    while (b > v) b >>= 2;
+    while (b) {
+        if (v >= r + b) {
+            v -= r + b;
+            r = (r >> 1) + b;
+        } else {
+            r >>= 1;
+        }
+        b >>= 2;
+    }
+    return (word) r;
+}
+
+/***********************************************************************
+ *              Seg
+ ***********************************************************************
+ * ZWECK:       Eine gerade Linie. Farbe vorher mit KLine und KArea setzen.
+ * PARAMETER:   x1 y1 x2 y2  Enden
+ *              wd           Breite in Einheiten
+ *              cap          TRUE: um die halbe Breite verlaengern, damit
+ *                           Ecken schliessen
+ * VORGEHEN:    Auf dem Schirm mit GrDrawLine. Beim Drucken als schmales
+ *              Viereck, denn die Linienbreite wird nicht ueberall mit
+ *              GrApplyScale verkleinert, Flaechen dagegen immer.
+ ***********************************************************************/
+static void
+Seg(sword x1, sword y1, sword x2, sword y2, word wd, Boolean cap)
+{
+    Point  pt[4];
+    sdword dx = x2 - x1, dy = y2 - y1;
+    sword  len, nx, ny, ex, ey;
+
+    if (penSub == 1) {
+        GrSetLineWidth(curGs, MakeWWFixed(wd));
+        GrDrawLine(curGs, x1, y1, x2, y2);
+        return;
+    }
+    len = (sword) Root((dword) (dx * dx + dy * dy));
+    if (len < 1) return;
+    ex = (sword) (dx * wd / 2 / len);           /* halbe Breite laengs ... */
+    ey = (sword) (dy * wd / 2 / len);
+    nx = -ey;                                   /* ... und quer */
+    ny = ex;
+    if (!cap) ex = ey = 0;
+    pt[0].P_x = x1 - ex + nx;
+    pt[0].P_y = y1 - ey + ny;
+    pt[1].P_x = x2 + ex + nx;
+    pt[1].P_y = y2 + ey + ny;
+    pt[2].P_x = x2 + ex - nx;
+    pt[2].P_y = y2 + ey - ny;
+    pt[3].P_x = x1 - ex - nx;
+    pt[3].P_y = y1 - ey - ny;
+    GrFillPolygon(curGs, ODD_EVEN, pt, 4);
+}
+
+/* Pfeilspitze in x/y, Richtung ux/uy (mal 1000), h = Laenge */
+static void
+ArrowHead(sword x, sword y, sword ux, sword uy, sword h)
+{
+    Point pt[3];
+    sword bx = x - (sword) ((sdword) ux * h / 1000);
+    sword by = y - (sword) ((sdword) uy * h / 1000);
+    sword nx = (sword) ((sdword) uy * h / 2400);
+    sword ny = (sword) ((sdword) ux * h / 2400);
+
+    pt[0].P_x = x;
+    pt[0].P_y = y;
+    pt[1].P_x = bx + nx;
+    pt[1].P_y = by - ny;
+    pt[2].P_x = bx - nx;
+    pt[2].P_y = by + ny;
+    GrFillPolygon(curGs, ODD_EVEN, pt, 3);
+}
+
+/* Abbildung vom Bild auf den Schirm oder das Druckblatt, gesetzt von
+ * DrawPic: Mitte des Bildes, Mitte des Rechtecks, Massstab (WWFixed) */
+static sword   mapCx, mapCy, mapX, mapY;
+static sdword  mapS;
+
+static sword
+MapX(sword v)
+{
+    return mapX + (sword) (((sdword) (v - mapCx) * mapS + 0x8000L) >> 16);
+}
+static sword
+MapY(sword v)
+{
+    return mapY + (sword) (((sdword) (v - mapCy) * mapS + 0x8000L) >> 16);
+}
+
+/* ---------- Seile ---------- */
+
+/* linke und rechte Kante des Seilstuecks, umgerechnet; Vieleck daraus */
+static Point   edgeL[MAX_ROPE], edgeR[MAX_ROPE], poly[2 * MAX_ROPE];
+
+/* Stuetzstelle i, deren Kante sich um weniger als 12 Einheiten bewegt: enger
+ * Bogen, dort faellt der Drall-Strich weg, sonst wird es zu dunkel */
+static byte    tight[MAX_ROPE];
+
+/* Deltas sind als zwei Bytes in ein Wort gepackt */
+#define D_HI(v)      ((sword) (sbyte) ((word) (v) >> 8))
+#define D_LO(v)      ((sword) (sbyte) ((v) & 0xff))
+
+/***********************************************************************
+ *              FillRope
+ ***********************************************************************
+ * ZWECK:       Flaeche zwischen den Kanten von edgeL/edgeR fuellen.
+ * PARAMETER:   a, b   erste und letzte Stuetzstelle
+ *              inset  Kanten um inset/64 der Dicke nach innen ruecken; dann
+ *                     auch beide Enden etwas verlaengern, damit zwischen
+ *                     zwei Stuecken keine Haarlinie bleibt
+ ***********************************************************************/
+static void
+FillRope(word a, word b, sword inset)
+{
+    word  i, n = b - a + 1;
+    sword dx, dy;
+
+    for (i = 0; i < n; i++) {
+        dx = (sword) ((sdword) (edgeR[a + i].P_x - edgeL[a + i].P_x) * inset / 64);
+        dy = (sword) ((sdword) (edgeR[a + i].P_y - edgeL[a + i].P_y) * inset / 64);
+        poly[i].P_x = edgeL[a + i].P_x + dx;
+        poly[i].P_y = edgeL[a + i].P_y + dy;
+        poly[2 * n - 1 - i].P_x = edgeR[a + i].P_x - dx;
+        poly[2 * n - 1 - i].P_y = edgeR[a + i].P_y - dy;
+    }
+    if (inset) {
+        poly[0].P_x += (edgeL[a].P_x - edgeL[a + 1].P_x) / 6;
+        poly[0].P_y += (edgeL[a].P_y - edgeL[a + 1].P_y) / 6;
+        poly[2 * n - 1].P_x += (edgeR[a].P_x - edgeR[a + 1].P_x) / 6;
+        poly[2 * n - 1].P_y += (edgeR[a].P_y - edgeR[a + 1].P_y) / 6;
+        poly[n - 1].P_x += (edgeL[b].P_x - edgeL[b - 1].P_x) / 6;
+        poly[n - 1].P_y += (edgeL[b].P_y - edgeL[b - 1].P_y) / 6;
+        poly[n].P_x += (edgeR[b].P_x - edgeR[b - 1].P_x) / 6;
+        poly[n].P_y += (edgeR[b].P_y - edgeR[b - 1].P_y) / 6;
+    }
+    GrFillPolygon(curGs, WINDING, poly, 2 * n);
+}
+
+/* Kanten des Seilstuecks als Linienzuege (nur Bildschirm). Duenne Seile
+ * bekommen Kanten im dunkleren Farbton c, sonst wirken sie schwarz. */
+static void
+DrawEdges(word n, const KColor *c)
+{
+    KColor dark;
+
+    if (c) {
+        dark.idx = C_DARK_GRAY;
+        dark.r = (byte) ((word) c->r * 9 / 16);
+        dark.g = (byte) ((word) c->g * 9 / 16);
+        dark.b = (byte) ((word) c->b * 9 / 16);
+        KLine(&dark);
+    } else {
+        KLine(&cBlack);
+    }
+    GrSetLineWidth(curGs, MakeWWFixed(1));
+    GrDrawPolyline(curGs, edgeL, n);
+    GrDrawPolyline(curGs, edgeR, n);
+}
+
+/***********************************************************************
+ *              DrawRope
+ ***********************************************************************
+ * ZWECK:       Ein Seilstueck: Flaeche, Drall, Kanten, Kappe am Ende.
+ * PARAMETER:   p      hinter dem Befehl PIC_ROPE
+ *              unit   duenne Linie
+ *              plain  TRUE: ohne Hervorhebung (Uebersicht)
+ * RUECKGABE:   Zeiger auf den naechsten Befehl
+ * VORGEHEN:    Auf dem Schirm sind die Kanten Linienzuege. Beim Drucken
+ *              wird erst das ganze Stueck schwarz gefuellt und darauf ein
+ *              etwas schmaleres in Seilfarbe. Das spart Hunderte kleiner
+ *              Linien und gibt saubere Kanten.
+ ***********************************************************************/
+static const sword *
+DrawRope(const sword *p, sword unit, Boolean plain)
+{
+    word  art = (word) *p++, n = (word) *p++, i, hot;
+    sword lx = p[0], ly = p[1], rx = p[2], ry = p[3], a, b, thick;
+    const KColor *c;
+
+    p += 4;
+    for (i = 0; ; i++) {
+        edgeL[i].P_x = MapX(lx);
+        edgeL[i].P_y = MapY(ly);
+        edgeR[i].P_x = MapX(rx);
+        edgeR[i].P_y = MapY(ry);
+        if (i + 1 == n) break;
+        a = (D_HI(p[0]) < 0 ? -D_HI(p[0]) : D_HI(p[0])) +
+            (D_LO(p[0]) < 0 ? -D_LO(p[0]) : D_LO(p[0]));
+        b = (D_HI(p[1]) < 0 ? -D_HI(p[1]) : D_HI(p[1])) +
+            (D_LO(p[1]) < 0 ? -D_LO(p[1]) : D_LO(p[1]));
+        tight[i] = (a < 12 || b < 12);
+        lx += D_HI(p[0]);
+        ly += D_LO(p[0]);
+        rx += D_HI(p[1]);
+        ry += D_LO(p[1]);
+        p += 2;
+    }
+
+    hot = ((art & ROPE_NEW) && sHot && !plain) ? 1 : 0;
+    c = (art & ROPE_COLOR) == 0 ? &ropeCol[sRope][hot] :
+        (art & ROPE_COLOR) == 1 ? &ropeB[hot] : &poleCol[1];
+    thick = (sword) ((50 * mapS) >> 16) / (sword) penSub;
+    if (penSub > 1) {
+        KArea(&cBlack);
+        FillRope(0, n - 1, 0);
+        KArea(c);
+        a = (sword) ((50 * mapS) >> 16);        /* Dicke in 1/penSub Punkt */
+        a = a < 24 ? 14 : 64 * 5 / a;           /* Kante etwa 0,3 Punkt */
+        FillRope(0, n - 1, a < 5 ? 5 : a);
+    } else {
+        KArea(c);
+        FillRope(0, n - 1, 0);
+    }
+
+    /* Drall: schraege Striche, nur wenn das Seil dick genug erscheint */
+    KLine(&cGray);
+    KArea(&cGray);
+    if (thick >= (penSub > 1 ? 3 : 6)) {
+        for (i = 0; i + 1 < n; i++) {
+            if (tight[i]) continue;
+            Seg(edgeL[i].P_x, edgeL[i].P_y, edgeR[i + 1].P_x, edgeR[i + 1].P_y,
+                penSub > 1 ? (word) unit / 2 : 1, FALSE);
+        }
+    }
+
+    if (penSub == 1) DrawEdges(n, thick < 6 ? c : 0);
+
+    /* rote Kappe am losen Ende */
+    if (art & (ROPE_CAP1 | ROPE_CAP2)) {
+        i = (art & ROPE_CAP2) ? n - 1 : 0;
+        KLine(&cRed);
+        KArea(&cRed);
+        Seg(edgeL[i].P_x, edgeL[i].P_y, edgeR[i].P_x, edgeR[i].P_y,
+            penSub > 1 ? 2 * (word) unit : (thick > 7 ? 3 : 2), FALSE);
+    }
+    return p;
+}
+
+/***********************************************************************
+ *              DrawPic
+ ***********************************************************************
+ * ZWECK:       Ein Bild in ein Rechteck einpassen und zeichnen.
+ * AUFGERUFEN:  Uebersicht, Schrittseiten und Drucken
+ * PARAMETER:   p           Bild (beginnt mit l t r b)
+ *              x, y, w, h  Rechteck
+ *              sub         Feinheit: Bildschirm 1, Drucker PRT_SUB
+ *              plain       TRUE: ohne Hervorhebung und Pfeile
+ * VORGEHEN:    Die Punkte werden selbst umgerechnet (MapX, MapY). Beim
+ *              Drucken wird sub-fach vergroessert gerechnet und mit
+ *              GrApplyScale wieder verkleinert, sonst waeren die Bilder
+ *              nur 1/72 Zoll genau.
+ ***********************************************************************/
+static void
+DrawPic(const sword *p, sword x, sword y, sword w, sword h, word sub, Boolean plain)
+{
+    static Point pt[4];
+    sdword s2;
+    sword  unit = sub > 1 ? sub / 2 : 1;        /* duenne Linie */
+    sword  r, x1, y1, x2, y2;
+    word   i;
+
+    if (w < 8 || h < 8) return;
+    mapS = ((sdword) w * sub << 16) / (p[2] - p[0] + 1);
+    s2 = ((sdword) h * sub << 16) / (p[3] - p[1] + 1);
+    if (s2 < mapS) mapS = s2;
+    s2 = ((sdword) (w < h ? w : h) * sub << 16) / 700;  /* nicht zu gross */
+    if (s2 < mapS) mapS = s2;
+    mapCx = (p[0] + p[2]) / 2;
+    mapCy = (p[1] + p[3]) / 2;
+    mapX = (x + w / 2) * (sword) sub;
+    mapY = (y + h / 2) * (sword) sub;
+    p += 4;
+
+    BeginFine(sub);
+    GrSetLineJoin(curGs, LJ_BEVELED);           /* keine Dornen an spitzen Ecken */
+
+    while (*p != PIC_END) {
+        switch (*p++) {
+        case PIC_ROPE:
+            p = DrawRope(p, unit, plain);
+            break;
+        case PIC_POLE:
+            KArea(&poleCol[*p++]);
+            for (i = 0; i < 4; i++, p += 2) {
+                pt[i].P_x = MapX(p[0]);
+                pt[i].P_y = MapY(p[1]);
+            }
+            GrFillPolygon(curGs, ODD_EVEN, pt, 4);
+            KLine(&cBlack);
+            KArea(&cBlack);
+            Seg(pt[0].P_x, pt[0].P_y, pt[1].P_x, pt[1].P_y, unit, FALSE);
+            Seg(pt[2].P_x, pt[2].P_y, pt[3].P_x, pt[3].P_y, unit, FALSE);
+            break;
+        case PIC_DISC:
+            r = (sword) (((sdword) p[2] * mapS) >> 16);
+            x1 = MapX(p[0]);
+            y1 = MapY(p[1]);
+            KArea(&cBlack);
+            GrFillEllipse(curGs, x1 - r - unit, y1 - r - unit, x1 + r + unit, y1 + r + unit);
+            KArea(&poleCol[0]);
+            GrFillEllipse(curGs, x1 - r, y1 - r, x1 + r, y1 + r);
+            p += 3;
+            break;
+        case PIC_ARROW:
+            if (!plain) {
+                x1 = MapX(p[0]);
+                y1 = MapY(p[1]);
+                x2 = MapX(p[2]);
+                y2 = MapY(p[3]);
+                r = (sword) ((60 * mapS) >> 16);        /* Laenge der Spitze */
+                KLine(&cBlack);
+                KArea(&cBlack);
+                Seg(x1, y1, x2 - (sword) ((sdword) p[4] * r / 1500),
+                    y2 - (sword) ((sdword) p[5] * r / 1500), 2 * unit, FALSE);
+                ArrowHead(x2, y2, p[4], p[5], r);
+            }
+            p += 6;
+            break;
+        default:                                /* unbekannter Befehl */
+            EndFine();
+            return;
+        }
+    }
+    EndFine();
+}
+
+/* Bild zu Schritt n (ab 1) des Knotens k; sein Block muss gesperrt sein */
+static const sword *
+StepPic(word k, word n)
+{
+    const sword *w = (const sword *) LMemDeref(knotPics[k]);
+    return w + w[n - 1];
+}
+
+/* Bild fuer Uebersicht und Kopf: der fertige Knoten; bei den
+ * Grundbegriffen das Auge */
+static const sword *
+FinalPic(word k)
+{
+    return StepPic(k, k == 0 ? 3 : knotSteps[k]);
+}
+
+#pragma code_seg()
