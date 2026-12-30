@@ -1,5 +1,11 @@
 # Knotenkunde für FreeGEOS
 
+**Version 1.0.5 (29. Dezember 2026):** GitHub-Stand `7c14790` und lokales 1.0.4 zusammengeführt: Das Info-Logo (`Knotenkunde/klogo.goh`) hat jetzt die Endemarke `GSEndString()` aus dem GitHub-Stand und behält Maske (`BMT_MASK`) und `color8` aus 1.0.4, also durchsichtig statt grauem Quadrat. Ohne Endemarke zeigte das Info-Fenster unter ISUI 1280×1024 ab dem zweiten Öffnen Schraffur/Linien (Minimal-App: ohne 8/8 Varianten mit Artefakten, mit zweimal 5× pixelgleich sauber). Sonst unverändert. Von Johannes bestätigt und hochgeladen.
+
+Version 1.0.4 (28. Dezember 2026): Das JME-Logo im Info-Fenster ist jetzt durchsichtig (transparent) statt auf einem grauen Quadrat zu stehen – `Knotenkunde/klogo.goh` hat dafür eine Masken-Ebene (`BMT_MASK`) bekommen, übernommen vom GeoWeihnacht-Logo, dessen Farb-Ebene byte-identisch zum bisherigen Knotenkunde-Logo ist; kein Logo-Pixel wurde geändert, ohne Maske malte GEOS den grauen Bildhintergrund (Farbindex 7) als Quadrat mit. Sonst unverändert.
+
+**Version 1.0.3 (28. Dezember 2026):** Im Info-Fenster steht jetzt zusätzlich „Programmiert mit Hilfe von KI (Muse, ChatGPT und Claude)“. Sonst unverändert gegenüber 1.0.2.
+
 Die wichtigsten Knoten von Pfadfindern und Feuerwehr, Schritt für Schritt am
 Bildschirm oder als Blatt zum Ausdrucken.
 
@@ -12,6 +18,13 @@ Bildschirm oder als Blatt zum Ausdrucken.
 
 `fertig/KNOTEN.GEO` in den Ordner `WORLD` kopieren und **Knotenkunde** öffnen.
 `KNOTENEC.GEO` ist die Fehlerprüf-Version für ein EC-System.
+
+Die echte Hilfe `fertig/KNOTENH.000` (Langname „Knotenkunde Hilfe“) in den
+Ordner `USERDATA\HELP` kopieren; sie öffnet sich mit F1 oder dem
+Fragezeichen in der Titelleiste und zeigt zuerst die Inhaltsseite (TOC)
+mit anklickbaren Themen. Quelle ist `hilfe/HILFE-VORSCHLAG.TXT`.
+
+![Knotenkunde Hilfe](bilder/hilfe-f1.png)
 
 ## Die Knoten
 
@@ -48,7 +61,8 @@ Beispiele liegen als PDF in `fertig`.
 
 Klick auf ein Bild öffnet den Knoten. **← →** blättern, **↑ ↓** wechseln den
 Knoten, **Esc** Übersicht, **Pos1/Ende** Infoseite/letzter Schritt,
-Strg+A alle Schritte, Strg+N/V nächster/voriger Knoten, F1 Hilfe.
+Strg+A alle Schritte, Strg+N/V nächster/voriger Knoten, F1 oder
+Fragezeichen Hilfe.
 *Optionen*: Seilfarbe (Natur, Rot, Weiß, Grün) und Hervorheben.
 
 Am Bildschirm erscheint alles in der Systemschrift (normalerweise Berkeley),
@@ -96,5 +110,15 @@ pmake knoten.geo
 ```
 
 Kennung `KNOT`, Hersteller-ID 16506.
+
+## Änderungen
+
+- 1.0.2: Sprechende Variablennamen im Quelltext (z. B. `selectedKnot`,
+  `visibleKnots`, `highlightNewRope` statt `sSel`, `sVis`, `sHot`),
+  Verhalten unverändert.
+- 1.0.1: Echte Hilfe (KNOTENH.000 nach USERDATA\HELP). F1 löst die Hilfe
+  nicht mehr selbst aus, sondern reicht die Taste an die Oberfläche
+  weiter, die sie über ATTR_GEN_HELP_FILE und ATTR_GEN_HELP_CONTEXT
+  „TOC“ öffnet – wie das Fragezeichen.
 
 2026 © Johannes Möller, Syhra – Apache-Lizenz 2.0

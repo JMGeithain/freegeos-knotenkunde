@@ -1,6 +1,6 @@
 ##############################################################################
 #
-#  PROJEKT:   Knotenkunde 1.0 fuer FreeGEOS
+#  PROJEKT:   Knotenkunde 1.0.5 fuer FreeGEOS
 #  DATEI:     knoten.gp -  Geode-Parameter fuer den GLUE-Linker
 #
 ##############################################################################

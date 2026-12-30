@@ -3421,33 +3421,33 @@
 };
 @end Knot23;
 
-static const optr knotText[NUM_KNOTS] = {
+static const optr knotTexts[NUM_KNOTS] = {
     @T0, @T1, @T2, @T3, @T4, @T5, @T6, @T7, @T8, @T9,
     @T10, @T11, @T12, @T13, @T14, @T15, @T16, @T17, @T18, @T19,
     @T20, @T21, @T22, @T23
 };
-static const optr knotPics[NUM_KNOTS] = {
+static const optr knotPictures[NUM_KNOTS] = {
     @W0, @W1, @W2, @W3, @W4, @W5, @W6, @W7, @W8, @W9,
     @W10, @W11, @W12, @W13, @W14, @W15, @W16, @W17, @W18, @W19,
     @W20, @W21, @W22, @W23
 };
-static const byte knotSteps[NUM_KNOTS] = {
+static const byte knotStepCounts[NUM_KNOTS] = {
     5, 3, 4, 5, 5, 5, 3, 5, 4, 4,
     4, 4, 3, 5, 4, 4, 3, 4, 4, 4,
     4, 5, 3, 4
 };
 /* Art: Feldnummer in StrArten; wer: 1 = Pfadfinder, 2 = Feuerwehr */
-static const byte knotKind[NUM_KNOTS] = {
+static const byte knotCategory[NUM_KNOTS] = {
     0, 0, 0, 1, 1, 1, 2, 2, 2, 2,
     2, 2, 3, 3, 3, 3, 3, 3, 4, 4,
     4, 5, 5, 5
 };
-static const byte knotWho[NUM_KNOTS] = {
+static const byte knotAudience[NUM_KNOTS] = {
     3, 1, 3, 3, 3, 3, 3, 3, 1, 3,
     1, 1, 3, 3, 3, 3, 3, 1, 2, 1,
     1, 1, 1, 1
 };
-static const byte knotStars[NUM_KNOTS] = {
+static const byte knotDifficulty[NUM_KNOTS] = {
     1, 1, 1, 2, 3, 3, 1, 2, 3, 1,
     2, 2, 1, 2, 2, 2, 1, 2, 3, 3,
     3, 3, 3, 2

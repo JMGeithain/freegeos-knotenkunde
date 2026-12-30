@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Knotenkunde 1.0 fuer FreeGEOS
+ *  PROJEKT:   Knotenkunde 1.0.5 fuer FreeGEOS
  *  DATEI:     knoten.goc  -  Hauptdatei: Klassen, Oberflaeche, Nachrichten
  *
  *  Die wichtigsten Knoten von Pfadfindern und Feuerwehr, Schritt fuer
@@ -43,47 +43,47 @@
  ***********************************************************************/
 
 #define HELP_FILE    "Knotenkunde Hilfe"  /* USERDATA\HELP */
-#define INI_CAT      "Knotenkunde"        /* Abschnitt in GEOS.INI */
+#define INI_CATEGORY      "Knotenkunde"        /* Abschnitt in GEOS.INI */
 
 /* Ansichten */
-#define V_LIST       0          /* Uebersicht aller Knoten */
-#define V_KNOT       1          /* ein Knoten: Infoseite oder ein Schritt */
-#define V_ALL        2          /* ein Knoten: alle Schritte auf einmal */
+#define VIEW_OVERVIEW       0          /* Uebersicht aller Knoten */
+#define VIEW_KNOT       1          /* ein Knoten: Infoseite oder ein Schritt */
+#define VIEW_ALL_STEPS        2          /* ein Knoten: alle Schritte auf einmal */
 
-/* Auswahl in der Uebersicht (sFilter): eine Art - zugleich Feldnummer in
- * StrArten - oder eine Gruppe */
+/* Auswahl in der Uebersicht (overviewFilter): eine Art - zugleich
+ * Feldnummer in StrArten - oder eine Gruppe */
 #define KIND_SCOUT   0x10       /* alles fuer Pfadfinder */
 #define KIND_FIRE    0x11       /* alles fuer die Feuerwehr */
 #define KIND_ALL     0xffff     /* alles */
 
-/* Bits in knotWho */
+/* Bits in knotAudience */
 #define WHO_SCOUT    1
 #define WHO_FIRE     2
 
 /* Was gedruckt wird (Auswahl im Druckdialog) */
-#define PRT_GUIDE    0          /* Anleitung des gewaehlten Knotens */
-#define PRT_BOOK     1          /* Heft: alle angezeigten Knoten */
-#define PRT_SHEET    2          /* Uebersichtsblatt */
-#define PRT_PASS     3          /* Knotenpass zum Abhaken */
+#define PRINT_GUIDE    0          /* Anleitung des gewaehlten Knotens */
+#define PRINT_BOOK     1          /* Heft: alle angezeigten Knoten */
+#define PRINT_SHEET    2          /* Uebersichtsblatt */
+#define PRINT_PASS     3          /* Knotenpass zum Abhaken */
 
-#define NUM_ROPE     4          /* Seilfarben */
-#define NUM_STARS    3          /* hoechste Schwierigkeit */
-#define MAX_FIELD    260        /* laengster Text samt Beschriftung */
+#define ROPE_COLOR_COUNT     4          /* Seilfarben */
+#define MAX_DIFFICULTY_STARS    3          /* hoechste Schwierigkeit */
+#define MAX_TEXT_FIELD_LENGTH    260        /* laengster Text samt Beschriftung */
 
 /* Druckblatt A4 in Punkt (1/72 Zoll) */
-#define PAGE_W       595
-#define PAGE_H       842
+#define PAGE_WIDTH       595
+#define PAGE_HEIGHT       842
 #define PAGE_MARGIN  18         /* so viel laesst der Drucker frei */
 
 /* Aufteilung der Anzeige in Bildpunkten */
-#define HDR_H        26         /* Kopfleiste */
-#define FTR_H        28         /* Fussleiste */
-#define MARGIN       12
-#define BOX_W        20         /* Nummernfelder in der Fussleiste */
-#define VIEW_W       612        /* Startgroesse, passt auf VGA 640x480 */
-#define VIEW_H       366
-#define MIN_VIEW_W   560
-#define MIN_VIEW_H   300
+#define HEADER_HEIGHT        26         /* Kopfleiste */
+#define FOOTER_HEIGHT        28         /* Fussleiste */
+#define CONTENT_MARGIN       12
+#define STEP_BOX_WIDTH        20         /* Nummernfelder in der Fussleiste */
+#define INITIAL_VIEW_WIDTH       612        /* Startgroesse, passt auf VGA 640x480 */
+#define INITIAL_VIEW_HEIGHT       366
+#define MINIMUM_VIEW_WIDTH   560
+#define MINIMUM_VIEW_HEIGHT   300
 
 /***********************************************************************
  *              Klassen
@@ -142,12 +142,12 @@
 @end ICONRESOURCE;
 
 /* Alle Texte der Anzeige - im ResEdit uebersetzbar. Listen sind mit "|"
- * getrennt (siehe AddField). Umlaute im GEOS-Zeichensatz als Oktalzahl:
+ * getrennt (siehe AppendField). Umlaute im GEOS-Zeichensatz als Oktalzahl:
  * \212 = ae, \232 = oe, \237 = ue, \200 \205 \206 = Ae Oe Ue, \247 = ss. */
 @start StringsUI, data;
 
 @chunk char StrTitel[]    = "Knotenkunde";
-/* Reihenfolge wie knotKind und knotWho */
+/* Reihenfolge wie knotCategory und knotAudience */
 @chunk char StrArten[]    = "Grundlagen|Schlaufen|Verbinden|Befestigen|Bremsen und Klemmen|B\237nde";
 @chunk char StrWer[]      = "Pfadfinder|Feuerwehr|Pfadfinder und Feuerwehr";
 @chunk char StrSchritt[]  = "Schritt ";
@@ -169,7 +169,7 @@
 
 @end StringsUI;
 
-/* Knoten: Bloecke Knot0, Knot1 ... und die Tabellen knotText usw. */
+/* Knoten: Bloecke Knot0, Knot1 ... und die Tabellen knotTexts usw. */
 @include "kdaten.goh"
 
 /***********************************************************************
@@ -206,7 +206,7 @@
     PCI_attrs = @default & ~(PCA_TEXT_MODE | PCA_PAGE_CONTROLS);
     PCI_output = @KPanel;
     PCI_docNameOutput = @KPanel;
-    PCI_docSizeInfo = { PAGE_W, PAGE_H, PT_PAPER,
+    PCI_docSizeInfo = { PAGE_WIDTH, PAGE_HEIGHT, PT_PAPER,
                         { PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN } };
     ATTR_GEN_INTERACTION_GROUP_TYPE = GIGT_PRINT_GROUP;
     ATTR_GEN_CONTROL_PROHIBIT_UI = PRINTCF_FAX_TRIGGER;
@@ -224,16 +224,22 @@
 @object GenInteractionClass KAboutDialog = {
     GI_visMoniker = "Info \237ber Knotenkunde";
     GI_comp = @KAboutLine1, @KAboutLine2, @KAboutLogoGlyph,
-              @KAboutLine4, @KAboutLine5, @KAboutOK;
+              @KAboutLine4, @KAboutLine5, @KAboutLine6, @KAboutOK;
     GII_visibility = GIV_DIALOG;
     GII_attrs = @default | GIA_MODAL | GIA_NOT_USER_INITIATABLE;
     HINT_CENTER_CHILDREN_HORIZONTALLY;
 }
 @object GenGlyphClass KAboutLine1 = { GI_visMoniker = "Knotenkunde"; }
-@object GenGlyphClass KAboutLine2 = { GI_visMoniker = "Version 1.0"; }
+@object GenGlyphClass KAboutLine2 = { GI_visMoniker = "Version 1.0.5"; }
 @object GenGlyphClass KAboutLogoGlyph = { GI_visMoniker = list { @KAboutLogo }; }
 @object GenGlyphClass KAboutLine4 = { GI_visMoniker = "2026 \251 by M\232llerjaner"; }
 @object GenGlyphClass KAboutLine5 = { GI_visMoniker = "Johannes M\232ller, Syhra"; }
+    /* KI-Zeile (Version 1.0.3, 28. Dezember 2026): Johannes will in
+       jedem Info-Fenster stehen haben, dass das Programm mit
+       Hilfe von KI programmiert wurde. Die Zeile steht als
+       eigene Glyphe vor dem OK-Knopf; das Fenster waechst um
+       eine Zeile, Logo und uebrige Zeilen bleiben unveraendert. */
+    @object GenGlyphClass KAboutLine6 = { GI_visMoniker = "Programmiert mit Hilfe von KI (Muse, ChatGPT und Claude)"; }
 /* VMO_CANCEL: auch Esc schliesst das Fenster */
 @object GenTriggerClass KAboutOK = {
     GI_visMoniker = @VMO_CANCEL, "OK";
@@ -313,7 +319,7 @@
     GI_comp = @KRopeList;
     GII_visibility = GIV_POPUP;
 }
-/* Reihenfolge wie ropeCol in kbild.goh */
+/* Reihenfolge wie ropeColors in kbild.goh */
 @object GenItemGroupClass KRopeList = {
     GI_comp = @KRope0, @KRope1, @KRope2, @KRope3;
     GIGI_selection = 0;
@@ -346,8 +352,8 @@
     GVI_color = { C_WHITE, 0, 0, 0 };
     HINT_EXPAND_WIDTH_TO_FIT_PARENT;
     HINT_EXPAND_HEIGHT_TO_FIT_PARENT;
-    HINT_INITIAL_SIZE = { SST_PIXELS | VIEW_W, SST_PIXELS | VIEW_H, 0 };
-    HINT_MINIMUM_SIZE = { SST_PIXELS | MIN_VIEW_W, SST_PIXELS | MIN_VIEW_H, 0 };
+    HINT_INITIAL_SIZE = { SST_PIXELS | INITIAL_VIEW_WIDTH, SST_PIXELS | INITIAL_VIEW_HEIGHT, 0 };
+    HINT_MINIMUM_SIZE = { SST_PIXELS | MINIMUM_VIEW_WIDTH, SST_PIXELS | MINIMUM_VIEW_HEIGHT, 0 };
     HINT_DEFAULT_FOCUS;
     HINT_DEFAULT_TARGET;
 }
@@ -394,24 +400,24 @@
 @object GenItemGroupClass KPrintList = {
     GI_visMoniker = "Drucken:";
     GI_comp = @KPrtGuide, @KPrtBook, @KPrtSheet, @KPrtPass;
-    GIGI_selection = PRT_GUIDE;
+    GIGI_selection = PRINT_GUIDE;
     HINT_ORIENT_CHILDREN_VERTICALLY;
 }
 @object GenItemClass KPrtGuide = {
     GI_visMoniker = 'n', "Anleitung des gew\212hlten Knotens";
-    GII_identifier = PRT_GUIDE;
+    GII_identifier = PRINT_GUIDE;
 }
 @object GenItemClass KPrtBook = {
     GI_visMoniker = 'H', "Heft: alle angezeigten Knoten, je eine Seite";
-    GII_identifier = PRT_BOOK;
+    GII_identifier = PRINT_BOOK;
 }
 @object GenItemClass KPrtSheet = {
     GI_visMoniker = "\206bersichtsblatt zum Aush\212ngen";
-    GII_identifier = PRT_SHEET;
+    GII_identifier = PRINT_SHEET;
 }
 @object GenItemClass KPrtPass = {
     GI_visMoniker = 'K', "Knotenpass zum Abhaken";
-    GII_identifier = PRT_PASS;
+    GII_identifier = PRINT_PASS;
 }
 
 @end PrintUI;
@@ -433,42 +439,44 @@
  *              Globaler Zustand
  ***********************************************************************/
 
-static word    sView = V_LIST;          /* V_LIST, V_KNOT, V_ALL */
-static word    sSel;                    /* gewaehlter Knoten; sein Block
-                                         * ist gesperrt (siehe LoadKnot) */
-static word    sStep;                   /* 0 = Infoseite, sonst Schritt */
-static word    sFilter = KIND_ALL;      /* Art in der Uebersicht */
-static word    sRope;                   /* Seilfarbe 0 bis 3 */
-static Boolean sHot = TRUE;             /* neues Stueck hervorheben */
+static word    currentView = VIEW_OVERVIEW;  /* VIEW_OVERVIEW, VIEW_KNOT,
+                                              * VIEW_ALL_STEPS */
+static word    selectedKnot;      /* gewaehlter Knoten; sein Block ist
+                                   * gesperrt (siehe SelectKnot) */
+static word    currentStep;       /* 0 = Infoseite, sonst Schritt */
+static word    overviewFilter = KIND_ALL;  /* Art in der Uebersicht */
+static word    ropeColorChoice;   /* Seilfarbe 0 bis 3 */
+static Boolean highlightNewRope = TRUE;  /* neues Stueck hervorheben */
 
 /* Uebersicht: Knoten der gewaehlten Art und Raster der Karten */
-static byte    sVis[NUM_KNOTS];
-static word    sNumVis;
-static word    sCols;
-static sword   sCardW, sCardH;
+static byte    visibleKnots[NUM_KNOTS];
+static word    visibleKnotCount;
+static word    cardColumnCount;
+static sword   cardWidth, cardHeight;
 
 /* Zeichnen: GState, Groesse und Nullpunkt der Flaeche */
-static GStateHandle curGs;
-static word    sW = VIEW_W, sH = VIEW_H;
-static sword   sOrgX, sOrgY;
-static Boolean sOpen;                   /* Fenster ist zu sehen */
-static Boolean sRgb;                    /* mindestens 256 Farben */
-static FontID  sFont = FID_BERKELEY;    /* Systemschrift, siehe Font() */
-static Boolean sPrinting;               /* es wird gerade gedruckt */
+static GStateHandle currentGState;
+static word    contentWidth = INITIAL_VIEW_WIDTH;
+static word    contentHeight = INITIAL_VIEW_HEIGHT;
+static sword   contentOriginX, contentOriginY;
+static Boolean windowIsOpen;      /* Fenster ist zu sehen */
+static Boolean hasRgbColors;      /* mindestens 256 Farben */
+static FontID  systemFont = FID_BERKELEY;  /* Systemschrift, siehe SetFont() */
+static Boolean isPrinting;        /* es wird gerade gedruckt */
 
 /* Text aus StringsUI; der Block ist waehrend der Laufzeit gesperrt, siehe
- * MSG_GEN_PROCESS_OPEN_APPLICATION. KTXT: Texte des Knotens n; sein Block
- * muss gesperrt sein. */
-#define STR(o)       ((char *) LMemDeref(o))
-#define KTXT(n)      ((char *) LMemDeref(knotText[n]))
+ * MSG_GEN_PROCESS_OPEN_APPLICATION. KNOT_TEXT: Texte des Knotens
+ * knotIndex; sein Block muss gesperrt sein. */
+#define STRING_TEXT(chunkObject)  ((char *) LMemDeref(chunkObject))
+#define KNOT_TEXT(knotIndex)      ((char *) LMemDeref(knotTexts[knotIndex]))
 
 /* Felder in den Texten eines Knotens (siehe kdaten.goh) */
-#define F_NAME       0
-#define F_CARD       1                  /* Name auf zwei Zeilen: "a/b" */
-#define F_ALIAS      2
-#define F_USE        3
-#define F_WARN       4
-#define F_STEP       4                  /* + Schrittnummer ab 1 */
+#define FIELD_NAME       0
+#define FIELD_CARD_NAME  1                  /* Name auf zwei Zeilen: "a/b" */
+#define FIELD_ALIAS      2
+#define FIELD_USE        3
+#define FIELD_WARNING    4
+#define FIELD_FIRST_STEP 4                  /* + Schrittnummer ab 1 */
 
 @include "kbild.goh"
 @include "kseite.goh"
@@ -489,24 +497,24 @@ static Boolean sPrinting;               /* es wird gerade gedruckt */
  ***********************************************************************/
 @method KProcessClass, MSG_GEN_PROCESS_OPEN_APPLICATION
 {
-    DisplayScheme ds;
-    byte          dc;
-    dword         size;
+    DisplayScheme displayScheme;
+    byte          displayClass;
+    dword         fontSize;
 
     MemLock(OptrToHandle(@StrTitel));
     ReadSettings();
-    MemLock(OptrToHandle(knotText[sSel]));
-    MakeVisible();
+    MemLock(OptrToHandle(knotTexts[selectedKnot]));
+    BuildVisibleKnotList();
 
     @callsuper();
 
-    @call KApp::MSG_GEN_APPLICATION_GET_DISPLAY_SCHEME(&ds);
-    dc = (ds.DS_displayType & DT_DISP_CLASS) >> DT_DISP_CLASS_OFFSET;
-    sFont = GrGetDefFontID(&size);
-    sRgb = (dc == DC_COLOR_8 || dc == DC_CF_RGB);
-    @call KRopeList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(sRope, FALSE);
-    @call KFilterList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(sFilter, FALSE);
-    @call KHotGroup::MSG_GEN_BOOLEAN_GROUP_SET_GROUP_STATE(sHot ? 1 : 0, 0);
+    @call KApp::MSG_GEN_APPLICATION_GET_DISPLAY_SCHEME(&displayScheme);
+    displayClass = (displayScheme.DS_displayType & DT_DISP_CLASS) >> DT_DISP_CLASS_OFFSET;
+    systemFont = GrGetDefFontID(&fontSize);
+    hasRgbColors = (displayClass == DC_COLOR_8 || displayClass == DC_CF_RGB);
+    @call KRopeList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(ropeColorChoice, FALSE);
+    @call KFilterList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(overviewFilter, FALSE);
+    @call KHotGroup::MSG_GEN_BOOLEAN_GROUP_SET_GROUP_STATE(highlightNewRope ? 1 : 0, 0);
     @send KPanel::MSG_KP_LIST();
 }
 
@@ -520,7 +528,7 @@ static Boolean sPrinting;               /* es wird gerade gedruckt */
 @method KProcessClass, MSG_GEN_PROCESS_CLOSE_APPLICATION
 {
     WriteSettings();
-    MemUnlock(OptrToHandle(knotText[sSel]));
+    MemUnlock(OptrToHandle(knotTexts[selectedKnot]));
     MemUnlock(OptrToHandle(@StrTitel));
     return @callsuper();
 }
@@ -532,24 +540,24 @@ static Boolean sPrinting;               /* es wird gerade gedruckt */
 /* Ansicht geoeffnet: Groesse merken, ab jetzt darf gezeichnet werden */
 @method KContentClass, MSG_META_CONTENT_VIEW_WIN_OPENED
 {
-    sW = viewWidth;
-    sH = viewHeight;
+    contentWidth = viewWidth;
+    contentHeight = viewHeight;
     @callsuper();
-    sOpen = TRUE;
+    windowIsOpen = TRUE;
 }
 
 /* Ansicht geschlossen (Programmende oder verkleinert) */
 @method KContentClass, MSG_META_CONTENT_VIEW_WIN_CLOSED
 {
-    sOpen = FALSE;
+    windowIsOpen = FALSE;
     @callsuper();
 }
 
 /* Fenstergroesse geaendert: alles neu aufteilen */
 @method KContentClass, MSG_META_CONTENT_VIEW_SIZE_CHANGED
 {
-    sW = viewWidth;
-    sH = viewHeight;
+    contentWidth = viewWidth;
+    contentHeight = viewHeight;
     @callsuper();
     @call KPanel::MSG_VIS_MARK_INVALID(VOF_GEOMETRY_INVALID, VUM_NOW);
     Redraw();
@@ -557,9 +565,32 @@ static Boolean sPrinting;               /* es wird gerade gedruckt */
 
 /* Taste: ohne Alt/Strg zuerst selbst auswerten (HandleKey), alles andere
  * an die Oberklasse. Menuekuerzel kommen hier nicht an, die behandelt
- * schon die Ansicht. */
+ * schon die Ansicht.
+ *
+ * F1 (1.0.1): Die Hilfe wird NICHT mehr selbst ausgeloest. Bis 1.0
+ * stand in HandleKey (kablauf.goh) HelpSendHelpNotification() mit
+ * den Literalen "TOC" und HELP_FILE. Diese Routine alloziert
+ * zuerst ihren Block - bewegliche Ressourcen koennen dabei
+ * wandern - und kopiert die Texte erst danach ueber die alten
+ * Zeiger; die zeigen dann ins Leere, und F1 tut nichts oder
+ * stuerzt mit KR-09 ab, sobald eine Hilfedatei da ist (so bei
+ * GeoWeihnacht 1.3). Der Fragezeichen-Knopf ging immer, weil die
+ * Oberflaeche die Hilfe selbst oeffnet. Darum F1 hier nur beim
+ * ersten Druck nach oben weiterreichen (Wiederholung und
+ * Loslassen schlucken, damit die Hilfe nicht mehrfach aufgeht):
+ * Die Oberflaeche findet ueber ATTR_GEN_HELP_CONTEXT "TOC" am
+ * Hauptfenster und ATTR_GEN_HELP_FILE am Programmobjekt dieselbe
+ * Hilfe - ein Weg fuer F1 und Fragezeichen, kein Doppel-Oeffnen.
+ * Mit Alt oder Strg bleibt F1 eine normale Taste fuer die
+ * Oberklasse (Menuekuerzel). */
 @method KContentClass, MSG_META_KBD_CHAR
 {
+    if ((character >> 8) == CS_CONTROL && (byte) character == VC_F1 &&
+        !((flags >> 8) & (SS_LALT | SS_RALT | SS_LCTRL | SS_RCTRL))) {
+        if ((flags & CF_FIRST_PRESS) && !(flags & CF_RELEASE))
+            @send self::MSG_META_FUP_KBD_CHAR(character, flags, state);
+        return;
+    }
     if (!(flags & CF_RELEASE) && !(flags & CF_STATE_KEY) &&
         !((flags >> 8) & (SS_LALT | SS_RALT | SS_LCTRL | SS_RCTRL))) {
         if (HandleKey(character)) return;
@@ -574,20 +605,20 @@ static Boolean sPrinting;               /* es wird gerade gedruckt */
 /* Groesse: so gross wie die Ansicht */
 @method KPanelClass, MSG_VIS_RECALC_SIZE
 {
-    return MAKE_SIZE_DWORD(sW, sH);
+    return MAKE_SIZE_DWORD(contentWidth, contentHeight);
 }
 
 /* GEOS will die Flaeche neu gezeichnet haben */
 @method KPanelClass, MSG_VIS_DRAW
 {
-    sOrgX = pself->VI_bounds.R_left;
-    sOrgY = pself->VI_bounds.R_top;
-    curGs = gstate;
+    contentOriginX = pself->VI_bounds.R_left;
+    contentOriginY = pself->VI_bounds.R_top;
+    currentGState = gstate;
     GrSaveState(gstate);
-    GrApplyTranslation(gstate, MakeWWFixed(sOrgX), MakeWWFixed(sOrgY));
+    GrApplyTranslation(gstate, MakeWWFixed(contentOriginX), MakeWWFixed(contentOriginY));
     PaintAll();
     GrRestoreState(gstate);
-    curGs = NullHandle;
+    currentGState = NullHandle;
 }
 
 /* Mausklick: Tastatur zur Ansicht holen, Klick auswerten */
@@ -603,49 +634,49 @@ static Boolean sPrinting;               /* es wird gerade gedruckt */
 
 @method KPanelClass, MSG_KP_LIST
 {
-    ShowView(V_LIST, 0);
+    ShowView(VIEW_OVERVIEW, 0);
 }
 
 /* alle Schritte; noch einmal gewaehlt: zurueck zum einzelnen Schritt */
 @method KPanelClass, MSG_KP_ALL
 {
-    ShowView(sView == V_ALL ? V_KNOT : V_ALL, sStep);
+    ShowView(currentView == VIEW_ALL_STEPS ? VIEW_KNOT : VIEW_ALL_STEPS, currentStep);
 }
 @method KPanelClass, MSG_KP_NEXT
 {
-    GoNext();
+    ShowNext();
 }
 @method KPanelClass, MSG_KP_PREV
 {
-    GoPrev();
+    ShowPrevious();
 }
 @method KPanelClass, MSG_KP_NEXT_KNOT
 {
-    GoKnot(1);
+    MoveKnotSelection(1);
 }
 @method KPanelClass, MSG_KP_PREV_KNOT
 {
-    GoKnot(-1);
+    MoveKnotSelection(-1);
 }
 
 /* Uebersicht auf eine Art beschraenken */
 @method KPanelClass, MSG_KP_SET_FILTER
 {
-    sFilter = selection;
-    MakeVisible();
-    ShowView(V_LIST, 0);
+    overviewFilter = selection;
+    BuildVisibleKnotList();
+    ShowView(VIEW_OVERVIEW, 0);
 }
 
 @method KPanelClass, MSG_KP_SET_ROPE
 {
-    if (selection < NUM_ROPE) sRope = selection;
+    if (selection < ROPE_COLOR_COUNT) ropeColorChoice = selection;
     Redraw();
 }
 
 /* Hervorheben ein- oder ausschalten */
 @method KPanelClass, MSG_KP_SET_HOT
 {
-    sHot = (selectedBooleans != 0);
+    highlightNewRope = (selectedBooleans != 0);
     Redraw();
 }
 
@@ -657,7 +688,7 @@ static Boolean sPrinting;               /* es wird gerade gedruckt */
     static char name[40];
 
     name[0] = 0;
-    AddField(name, KTXT(sSel), F_NAME);
+    AppendField(name, KNOT_TEXT(selectedKnot), FIELD_NAME);
     @call printCtrlOD::MSG_PRINT_CONTROL_SET_DOC_NAME(name);
 }
 
@@ -671,35 +702,35 @@ static Boolean sPrinting;               /* es wird gerade gedruckt */
  * PARAMETER:   printCtrlOD  das PrintControl
  *              gstate       hierhin zeichnen, 1 Einheit = 1/72 Zoll
  * VORGEHEN:    Die Druckseiten benutzen denselben Zeichencode wie der
- *              Bildschirm, nur mit curGs = gstate. Farben gehen immer als
+ *              Bildschirm, nur mit currentGState = gstate. Farben gehen immer als
  *              RGB hinaus; Schwarzweiss-Drucker rastern sie selbst.
  ***********************************************************************/
 @method KPanelClass, MSG_PRINT_START_PRINTING
 {
-    word    what, i, sel = sSel;
-    Boolean rgb = sRgb;
+    word    printChoice, i, savedSelectedKnot = selectedKnot;
+    Boolean savedHasRgbColors = hasRgbColors;
 
-    what = @call KPrintList::MSG_GEN_ITEM_GROUP_GET_SELECTION();
+    printChoice = @call KPrintList::MSG_GEN_ITEM_GROUP_GET_SELECTION();
     @call printCtrlOD::MSG_PRINT_CONTROL_SET_TOTAL_PAGE_RANGE(1,
-                                        what == PRT_BOOK ? sNumVis : 1);
+                                        printChoice == PRINT_BOOK ? visibleKnotCount : 1);
 
-    curGs = gstate;
-    sRgb = TRUE;
-    sPrinting = TRUE;
-    switch (what) {
-    case PRT_BOOK:
-        for (i = 0; i < sNumVis; i++) {
-            LoadKnot(sVis[i]);
+    currentGState = gstate;
+    hasRgbColors = TRUE;
+    isPrinting = TRUE;
+    switch (printChoice) {
+    case PRINT_BOOK:
+        for (i = 0; i < visibleKnotCount; i++) {
+            SelectKnot(visibleKnots[i]);
             PrintGuide();
             GrNewPage(gstate, PEC_FORM_FEED);
         }
-        LoadKnot(sel);
+        SelectKnot(savedSelectedKnot);
         break;
-    case PRT_SHEET:
+    case PRINT_SHEET:
         PrintSheet();
         GrNewPage(gstate, PEC_FORM_FEED);
         break;
-    case PRT_PASS:
+    case PRINT_PASS:
         PrintPass();
         GrNewPage(gstate, PEC_FORM_FEED);
         break;
@@ -708,8 +739,8 @@ static Boolean sPrinting;               /* es wird gerade gedruckt */
         GrNewPage(gstate, PEC_FORM_FEED);
         break;
     }
-    curGs = NullHandle;
-    sRgb = rgb;
-    sPrinting = FALSE;
+    currentGState = NullHandle;
+    hasRgbColors = savedHasRgbColors;
+    isPrinting = FALSE;
     @call printCtrlOD::MSG_PRINT_CONTROL_PRINTING_COMPLETED();
 }

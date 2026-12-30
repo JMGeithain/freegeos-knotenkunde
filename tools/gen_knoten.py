@@ -154,13 +154,13 @@ def main():
         o += ['};', '@end Knot%d;' % n, '']
     tab = lambda typ, name, v: 'static const %s %s[NUM_KNOTS] = {\n    %s\n};' % (
         typ, name, ',\n    '.join(', '.join(v[i:i + 10]) for i in range(0, len(v), 10)))
-    o += [tab('optr', 'knotText', ['@T%d' % i for i in range(len(K))]),
-          tab('optr', 'knotPics', ['@W%d' % i for i in range(len(K))]),
-          tab('byte', 'knotSteps', [str(len(k['schritte'])) for k in K]),
+    o += [tab('optr', 'knotTexts', ['@T%d' % i for i in range(len(K))]),
+          tab('optr', 'knotPictures', ['@W%d' % i for i in range(len(K))]),
+          tab('byte', 'knotStepCounts', [str(len(k['schritte'])) for k in K]),
           '/* Art: Feldnummer in StrArten; wer: 1 = Pfadfinder, 2 = Feuerwehr */',
-          tab('byte', 'knotKind', [str(k['art']) for k in K]),
-          tab('byte', 'knotWho', [str(k['wer']) for k in K]),
-          tab('byte', 'knotStars', [str(k['stufe']) for k in K]), '']
+          tab('byte', 'knotCategory', [str(k['art']) for k in K]),
+          tab('byte', 'knotAudience', [str(k['wer']) for k in K]),
+          tab('byte', 'knotDifficulty', [str(k['stufe']) for k in K]), '']
     open(os.path.join(hier, '..', 'Knotenkunde', 'kdaten.goh'), 'w').write('\n'.join(o))
     print(len(K), 'Knoten, groesster Block', gross, 'Byte, laengster Name', max(len(k['name']) for k in K))
 

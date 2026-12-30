@@ -1,29 +1,29 @@
 /***********************************************************************
  *
- *  PROJEKT:   Knotenkunde 1.0 fuer FreeGEOS
+ *  PROJEKT:   Knotenkunde 1.0.5 fuer FreeGEOS
  *  DATEI:     kdruck.goh  -  die Druckseiten
  *
- *  Alle Seiten sind A4 hoch (PAGE_W x PAGE_H Punkt, 1 Punkt = 1/72 Zoll).
- *  Gezeichnet wird mit den Funktionen aus kbild.goh in curGs.
+ *  Alle Seiten sind A4 hoch (PAGE_WIDTH x PAGE_HEIGHT Punkt, 1 Punkt = 1/72 Zoll).
+ *  Gezeichnet wird mit den Funktionen aus kbild.goh in currentGState.
  *
  ***********************************************************************/
 
 #pragma code_seg("PrintCode")
 
-#define PRT_SUB      16         /* 1/16 Punkt Feinheit, siehe DrawPic */
-#define PRT_L        40         /* Satzspiegel */
-#define PRT_R        (PAGE_W - 40)
-#define PRT_T        36
-#define PRT_GRID     208        /* Anleitung: ab hier die Schritte */
-#define PRT_BOTTOM   (PAGE_H - 56)
+#define PRINT_SUBDIVISION      16         /* 1/16 Punkt Feinheit, siehe DrawPicture */
+#define PRINT_LEFT        40         /* Satzspiegel */
+#define PRINT_RIGHT        (PAGE_WIDTH - 40)
+#define PRINT_TOP        36
+#define PRINT_STEP_GRID_TOP     208        /* Anleitung: ab hier die Schritte */
+#define PRINT_BOTTOM   (PAGE_HEIGHT - 56)
 
 /* duenner grauer Rahmen */
 static void
-PrintBox(sword x, sword y, sword w, sword h)
+PrintBox(sword x, sword y, sword boxWidth, sword boxHeight)
 {
-    KLine(&cGray);
-    GrSetLineWidth(curGs, 0x8000L);             /* 0,5 Punkt */
-    GrDrawRect(curGs, x, y, x + w, y + h);
+    SetLineColor(&colorGray);
+    GrSetLineWidth(currentGState, 0x8000L);             /* 0,5 Punkt */
+    GrDrawRect(currentGState, x, y, x + boxWidth, y + boxHeight);
 }
 
 /* Fusszeile: Sicherheitshinweis, darunter Programmname und, bei der
@@ -31,11 +31,11 @@ PrintBox(sword x, sword y, sword w, sword h)
 static void
 PrintFooter(Boolean legend)
 {
-    KText(&cGray);
-    Font(8, FALSE);
-    GrDrawText(curGs, PRT_L, PRT_BOTTOM + 8, STR(@StrHinweis), 0);
-    if (legend) GrDrawText(curGs, PRT_L, PRT_BOTTOM + 19, STR(@StrLegende), 0);
-    TextRight(STR(@StrFuss), PRT_R, PRT_BOTTOM + 19);
+    SetTextColor(&colorGray);
+    SetFont(8, FALSE);
+    GrDrawText(currentGState, PRINT_LEFT, PRINT_BOTTOM + 8, STRING_TEXT(@StrHinweis), 0);
+    if (legend) GrDrawText(currentGState, PRINT_LEFT, PRINT_BOTTOM + 19, STRING_TEXT(@StrLegende), 0);
+    DrawTextRight(STRING_TEXT(@StrFuss), PRINT_RIGHT, PRINT_BOTTOM + 19);
 }
 
 /***********************************************************************
@@ -49,68 +49,72 @@ PrintFooter(Boolean legend)
 static void
 PrintGuide(void)
 {
-    static char t[MAX_FIELD];
-    word  i, n = knotSteps[sSel], rows = (n + 1) / 2, len;
-    sword x, y = PRT_T, w = (PRT_R - PRT_L) / 2, h;
+    static char lineText[MAX_TEXT_FIELD_LENGTH];
+    word  i, stepCount = knotStepCounts[selectedKnot], stepRows = (stepCount + 1) / 2, labelLength;
+    sword boxLeft, currentY = PRINT_TOP, columnWidth = (PRINT_RIGHT - PRINT_LEFT) / 2, stepBoxHeight;
 
     /* Kopf: links Text, rechts der fertige Knoten */
-    DrawPic(FinalPic(sSel), 375, PRT_T, PRT_R - 375, PRT_GRID - PRT_T - 14, PRT_SUB, TRUE);
-    KText(&cBlack);
-    Font(26, TRUE);
-    t[0] = 0;
-    AddField(t, KTXT(sSel), F_NAME);
-    GrDrawText(curGs, PRT_L, y, t, 0);
-    y += 34;
-    Font(11, FALSE);
-    t[0] = 0;
-    AddField(t, STR(@StrArten), knotKind[sSel]);
-    strcat(t, ",  ");
-    AddField(t, STR(@StrWer), knotWho[sSel] - 1);
-    strcat(t, ",  ");
-    AddField(t, STR(@StrInfo), 2);
-    AddNum(t, knotStars[sSel]);
-    strcat(t, STR(@StrVon));
-    AddNum(t, NUM_STARS);
-    GrDrawText(curGs, PRT_L, y, t, 0);
-    y += 15;
-    t[0] = 0;
-    AddField(t, STR(@StrInfo), 3);
-    len = strlen(t);
-    AddField(t, KTXT(sSel), F_ALIAS);
-    if (t[len]) GrDrawText(curGs, PRT_L, y, t, 0);
-    y += 20;
-    t[0] = 0;
-    AddField(t, KTXT(sSel), F_USE);
-    y += Wrap(t, PRT_L, y, 320, 13, TRUE) + 5;
-    KText(&cRed);
-    Font(11, TRUE);
-    GrDrawText(curGs, PRT_L, y, STR(@StrAchtung), 0);
-    y += 14;
-    KText(&cBlack);
-    Font(11, FALSE);
-    t[0] = 0;
-    AddField(t, KTXT(sSel), F_WARN);
-    Wrap(t, PRT_L, y, 320, 13, TRUE);
+    DrawPicture(FinalPicture(selectedKnot), 375, PRINT_TOP,
+            PRINT_RIGHT - 375, PRINT_STEP_GRID_TOP - PRINT_TOP - 14,
+            PRINT_SUBDIVISION, TRUE);
+    SetTextColor(&colorBlack);
+    SetFont(26, TRUE);
+    lineText[0] = 0;
+    AppendField(lineText, KNOT_TEXT(selectedKnot), FIELD_NAME);
+    GrDrawText(currentGState, PRINT_LEFT, currentY, lineText, 0);
+    currentY += 34;
+    SetFont(11, FALSE);
+    lineText[0] = 0;
+    AppendField(lineText, STRING_TEXT(@StrArten), knotCategory[selectedKnot]);
+    strcat(lineText, ",  ");
+    AppendField(lineText, STRING_TEXT(@StrWer), knotAudience[selectedKnot] - 1);
+    strcat(lineText, ",  ");
+    AppendField(lineText, STRING_TEXT(@StrInfo), 2);
+    AppendNumber(lineText, knotDifficulty[selectedKnot]);
+    strcat(lineText, STRING_TEXT(@StrVon));
+    AppendNumber(lineText, MAX_DIFFICULTY_STARS);
+    GrDrawText(currentGState, PRINT_LEFT, currentY, lineText, 0);
+    currentY += 15;
+    lineText[0] = 0;
+    AppendField(lineText, STRING_TEXT(@StrInfo), 3);
+    labelLength = strlen(lineText);
+    AppendField(lineText, KNOT_TEXT(selectedKnot), FIELD_ALIAS);
+    if (lineText[labelLength]) GrDrawText(currentGState, PRINT_LEFT, currentY, lineText, 0);
+    currentY += 20;
+    lineText[0] = 0;
+    AppendField(lineText, KNOT_TEXT(selectedKnot), FIELD_USE);
+    currentY += WrapText(lineText, PRINT_LEFT, currentY, 320, 13, TRUE) + 5;
+    SetTextColor(&colorRed);
+    SetFont(11, TRUE);
+    GrDrawText(currentGState, PRINT_LEFT, currentY, STRING_TEXT(@StrAchtung), 0);
+    currentY += 14;
+    SetTextColor(&colorBlack);
+    SetFont(11, FALSE);
+    lineText[0] = 0;
+    AppendField(lineText, KNOT_TEXT(selectedKnot), FIELD_WARNING);
+    WrapText(lineText, PRINT_LEFT, currentY, 320, 13, TRUE);
 
     /* Schritte: Rahmen, Nummer, Bild, Text */
-    h = (PRT_BOTTOM - PRT_GRID) / 3;
-    if (rows == 2) h = h * 5 / 4;
-    for (i = 0; i < n; i++) {
-        x = PRT_L + (sword) (i % 2) * w;
-        y = PRT_GRID + (sword) (i / 2) * h;
-        PrintBox(x, y, w, h);
-        DrawPic(StepPic(sSel, i + 1), x + 16, y + 10, w - 32, h - 66, PRT_SUB, FALSE);
-        KText(&cBlack);
-        Font(16, TRUE);
-        t[0] = 0;
-        AddNum(t, i + 1);
-        GrDrawText(curGs, x + 6, y + 4, t, 0);
-        Font(10, FALSE);
-        t[0] = 0;
-        AddField(t, KTXT(sSel), F_STEP + i + 1);
-        Wrap(t, x + 8, y + h - 52, w - 16, 12, TRUE);
+    stepBoxHeight = (PRINT_BOTTOM - PRINT_STEP_GRID_TOP) / 3;
+    if (stepRows == 2) stepBoxHeight = stepBoxHeight * 5 / 4;
+    for (i = 0; i < stepCount; i++) {
+        boxLeft = PRINT_LEFT + (sword) (i % 2) * columnWidth;
+        currentY = PRINT_STEP_GRID_TOP + (sword) (i / 2) * stepBoxHeight;
+        PrintBox(boxLeft, currentY, columnWidth, stepBoxHeight);
+        DrawPicture(StepPicture(selectedKnot, i + 1), boxLeft + 16,
+                currentY + 10, columnWidth - 32, stepBoxHeight - 66,
+                PRINT_SUBDIVISION, FALSE);
+        SetTextColor(&colorBlack);
+        SetFont(16, TRUE);
+        lineText[0] = 0;
+        AppendNumber(lineText, i + 1);
+        GrDrawText(currentGState, boxLeft + 6, currentY + 4, lineText, 0);
+        SetFont(10, FALSE);
+        lineText[0] = 0;
+        AppendField(lineText, KNOT_TEXT(selectedKnot), FIELD_FIRST_STEP + i + 1);
+        WrapText(lineText, boxLeft + 8, currentY + stepBoxHeight - 52, columnWidth - 16, 12, TRUE);
     }
-    PrintFooter(sHot);
+    PrintFooter(highlightNewRope);
 }
 
 /***********************************************************************
@@ -123,36 +127,40 @@ PrintGuide(void)
 static void
 PrintSheet(void)
 {
-    static char t[MAX_FIELD];
-    word  i, n;
-    sword x, y, w = (PRT_R - PRT_L) / 4, h = (PRT_BOTTOM - PRT_T - 36) / 6;
+    static char lineText[MAX_TEXT_FIELD_LENGTH];
+    word  i, knotIndex;
+    sword cardLeft, cardTop;
+    sword printCardWidth = (PRINT_RIGHT - PRINT_LEFT) / 4;
+    sword printCardHeight = (PRINT_BOTTOM - PRINT_TOP - 36) / 6;
 
-    KText(&cBlack);
-    Font(22, TRUE);
-    GrDrawText(curGs, PRT_L, PRT_T, STR(@StrTitel), 0);
-    Font(11, FALSE);
-    t[0] = 0;
-    AddNum(t, sNumVis);
-    strcat(t, STR(@StrKnoten));
-    TextRight(t, PRT_R, PRT_T + 10);
-    for (i = 0; i < sNumVis; i++) {
-        n = sVis[i];
-        x = PRT_L + (sword) (i % 4) * w;
-        y = PRT_T + 36 + (sword) (i / 4) * h;
-        MemLock(OptrToHandle(knotText[n]));
-        PrintBox(x, y, w, h);
-        DrawPic(FinalPic(n), x + 8, y + 6, w - 16, h - 36, PRT_SUB, TRUE);
-        KText(&cBlack);
-        Font(10, TRUE);
-        t[0] = 0;
-        AddField(t, KTXT(n), F_NAME);
-        TextCenter(t, x + w / 2, y + h - 27);
-        KText(&cGray);
-        Font(7, FALSE);
-        t[0] = 0;
-        AddField(t, KTXT(n), F_ALIAS);
-        TextCenter(t, x + w / 2, y + h - 13);
-        MemUnlock(OptrToHandle(knotText[n]));
+    SetTextColor(&colorBlack);
+    SetFont(22, TRUE);
+    GrDrawText(currentGState, PRINT_LEFT, PRINT_TOP, STRING_TEXT(@StrTitel), 0);
+    SetFont(11, FALSE);
+    lineText[0] = 0;
+    AppendNumber(lineText, visibleKnotCount);
+    strcat(lineText, STRING_TEXT(@StrKnoten));
+    DrawTextRight(lineText, PRINT_RIGHT, PRINT_TOP + 10);
+    for (i = 0; i < visibleKnotCount; i++) {
+        knotIndex = visibleKnots[i];
+        cardLeft = PRINT_LEFT + (sword) (i % 4) * printCardWidth;
+        cardTop = PRINT_TOP + 36 + (sword) (i / 4) * printCardHeight;
+        MemLock(OptrToHandle(knotTexts[knotIndex]));
+        PrintBox(cardLeft, cardTop, printCardWidth, printCardHeight);
+        DrawPicture(FinalPicture(knotIndex), cardLeft + 8, cardTop + 6,
+                printCardWidth - 16, printCardHeight - 36,
+                PRINT_SUBDIVISION, TRUE);
+        SetTextColor(&colorBlack);
+        SetFont(10, TRUE);
+        lineText[0] = 0;
+        AppendField(lineText, KNOT_TEXT(knotIndex), FIELD_NAME);
+        DrawTextCenter(lineText, cardLeft + printCardWidth / 2, cardTop + printCardHeight - 27);
+        SetTextColor(&colorGray);
+        SetFont(7, FALSE);
+        lineText[0] = 0;
+        AppendField(lineText, KNOT_TEXT(knotIndex), FIELD_ALIAS);
+        DrawTextCenter(lineText, cardLeft + printCardWidth / 2, cardTop + printCardHeight - 13);
+        MemUnlock(OptrToHandle(knotTexts[knotIndex]));
     }
     PrintFooter(FALSE);
 }
@@ -169,46 +177,49 @@ static void
 PrintPass(void)
 {
     /* linke Kanten der Spalten: Bild, Name, drei Kaestchen, Datum, Ende */
-    static const sword col[7] = { 40, 96, 252, 296, 340, 384, 555 };
-    static char t[80];
-    word  i, k, n;
-    sword y, h = 27;
+    static const sword columnLeftEdges[7] = { 40, 96, 252, 296, 340, 384, 555 };
+    static char lineText[80];
+    word  i, columnIndex, knotIndex;
+    sword currentY, rowHeight = 27;
 
-    KText(&cBlack);
-    Font(22, TRUE);
-    GrDrawText(curGs, PRT_L, PRT_T, STR(@StrPass), 0);
-    Font(11, FALSE);
+    SetTextColor(&colorBlack);
+    SetFont(22, TRUE);
+    GrDrawText(currentGState, PRINT_LEFT, PRINT_TOP, STRING_TEXT(@StrPass), 0);
+    SetFont(11, FALSE);
     for (i = 0; i < 2; i++) {                   /* Name: ___  Gruppe: ___ */
-        t[0] = 0;
-        AddField(t, STR(@StrPassKopf), i);
-        GrDrawText(curGs, i ? 330 : PRT_L, PRT_T + 38, t, 0);
-        KLine(&cGray);
-        GrSetLineWidth(curGs, 0x8000L);
-        GrDrawLine(curGs, i ? 374 : 76, PRT_T + 51, i ? PRT_R : 316, PRT_T + 51);
+        lineText[0] = 0;
+        AppendField(lineText, STRING_TEXT(@StrPassKopf), i);
+        GrDrawText(currentGState, i ? 330 : PRINT_LEFT, PRINT_TOP + 38, lineText, 0);
+        SetLineColor(&colorGray);
+        GrSetLineWidth(currentGState, 0x8000L);
+        GrDrawLine(currentGState, i ? 374 : 76, PRINT_TOP + 51, i ? PRINT_RIGHT : 316, PRINT_TOP + 51);
     }
-    y = PRT_T + 64;
-    Font(9, TRUE);
-    KText(&cBlack);
-    for (k = 1; k < 6; k++) {                   /* Spaltenkoepfe */
-        t[0] = 0;
-        AddField(t, STR(@StrPassSpalten), k - 1);
-        GrDrawText(curGs, col[k] + 4, y, t, 0);
+    currentY = PRINT_TOP + 64;
+    SetFont(9, TRUE);
+    SetTextColor(&colorBlack);
+    for (columnIndex = 1; columnIndex < 6; columnIndex++) {                   /* Spaltenkoepfe */
+        lineText[0] = 0;
+        AppendField(lineText, STRING_TEXT(@StrPassSpalten), columnIndex - 1);
+        GrDrawText(currentGState, columnLeftEdges[columnIndex] + 4, currentY, lineText, 0);
     }
-    y += 14;
-    for (i = 0; i < sNumVis; i++, y += h) {
-        n = sVis[i];
-        MemLock(OptrToHandle(knotText[n]));
-        PrintBox(PRT_L, y, PRT_R - PRT_L, h);
-        DrawPic(FinalPic(n), col[0] + 3, y + 2, col[1] - col[0] - 6, h - 4, PRT_SUB, TRUE);
-        KText(&cBlack);
-        Font(11, FALSE);
-        t[0] = 0;
-        AddField(t, KTXT(n), F_NAME);
-        GrDrawText(curGs, col[1] + 4, y + 7, t, 0);
-        for (k = 2; k < 5; k++) PrintBox(col[k] + 10, y + 7, 13, 13);
-        KLine(&cGray);
-        GrDrawLine(curGs, col[5], y, col[5], y + h);
-        MemUnlock(OptrToHandle(knotText[n]));
+    currentY += 14;
+    for (i = 0; i < visibleKnotCount; i++, currentY += rowHeight) {
+        knotIndex = visibleKnots[i];
+        MemLock(OptrToHandle(knotTexts[knotIndex]));
+        PrintBox(PRINT_LEFT, currentY, PRINT_RIGHT - PRINT_LEFT, rowHeight);
+        DrawPicture(FinalPicture(knotIndex), columnLeftEdges[0] + 3,
+                currentY + 2, columnLeftEdges[1] - columnLeftEdges[0] - 6,
+                rowHeight - 4, PRINT_SUBDIVISION, TRUE);
+        SetTextColor(&colorBlack);
+        SetFont(11, FALSE);
+        lineText[0] = 0;
+        AppendField(lineText, KNOT_TEXT(knotIndex), FIELD_NAME);
+        GrDrawText(currentGState, columnLeftEdges[1] + 4, currentY + 7, lineText, 0);
+        for (columnIndex = 2; columnIndex < 5; columnIndex++)
+            PrintBox(columnLeftEdges[columnIndex] + 10, currentY + 7, 13, 13);
+        SetLineColor(&colorGray);
+        GrDrawLine(currentGState, columnLeftEdges[5], currentY, columnLeftEdges[5], currentY + rowHeight);
+        MemUnlock(OptrToHandle(knotTexts[knotIndex]));
     }
     PrintFooter(FALSE);
 }
