@@ -1,4 +1,4 @@
-KNOTENKUNDE 1.0 FöR FREEGEOS
+KNOTENKUNDE 1.0.5 FöR FREEGEOS
 ============================
 
 24 Themen: die wichtigsten Knoten von Pfadfindern und Feuerwehr, Schritt
@@ -6,6 +6,7 @@ fÅr Schritt am Bildschirm oder als Blatt zum Ausdrucken.
 
 INSTALLATION
   KNOTEN.GEO in den Ordner WORLD kopieren und "Knotenkunde" îffnen.
+  KNOTENH.000 in den Ordner USERDATA\HELP kopieren: die echte Hilfe.
   Einstellungen: GEOS.INI, Abschnitt [Knotenkunde]
 
 DRUCKEN (Strg+P)
@@ -22,11 +23,34 @@ TASTEN
   F1     Hilfe
 
 HILFE
-  Hilfedatei "Knotenkunde Hilfe" (USERDATA\HELP), Kontext TOC.
-  Vorschlag: HILFE\HILFE-VORSCHLAG.TXT
+  KNOTENH.000 ("Knotenkunde Hilfe") nach USERDATA\HELP kopieren.
+  F1 oder Fragezeichen îffnet die Inhaltsseite (TOC) mit Themen.
+  Quelle: HILFE\HILFE-VORSCHLAG.TXT
 
 SICHERHEIT
   Das Programm ersetzt keine Ausbildung. Knoten, an denen Menschen hÑngen,
   immer von einer ausgebildeten Person prÅfen lassen.
 
+NEU IN 1.0.2
+  Sprechende Variablennamen im Quelltext, Verhalten
+  unverÑndert.
+
+NEU IN 1.0.4
+  Das JME-Logo im Info-Fenster ist jetzt durchsichtig
+  (transparent) statt auf einem grauen Quadrat zu
+  stehen: Es hat eine Masken-Ebene (BMT_MASK) vom
+  GeoWeihnacht-Logo bekommen, die Farb-Ebene ist
+  unverÑndert, kein Logo-Pixel wurde geÑndert.
+  Sonst unverÑndert.
+
+NEU IN 1.0.5
+  Das Info-Logo hat jetzt die Endemarke
+  GSEndString() (aus dem GitHub-Stand
+  uebernommen): Ohne sie zeigte das
+  Info-Fenster unter ISUI ab dem zweiten
+  Oeffnen Schraffur/Linien. Maske und
+  durchsichtiges Logo aus 1.0.4 bleiben.
+  Sonst unveraendert.
+
+Programmiert mit Hilfe von KI (Muse, ChatGPT und Claude)
 2026 (c) Johannes Mîller, Syhra - Apache-Lizenz 2.0
