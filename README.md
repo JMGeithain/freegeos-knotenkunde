@@ -1,5 +1,8 @@
 # Knotenkunde für FreeGEOS
 
+**Hilfe neu gesetzt (2. Januar 2027):** Inhaltsverzeichnis mit eingerückten blauen Pfeilen, Schrift und Abstände wie in den Originalhilfen. Die Taste F1 und das Fragezeichen öffnen sie wie bisher. Am Programm ändert sich nichts, es genügt, `fertig/KNOTENH.000` nach `USERDATA\HELP` zu kopieren. Der Text steht in `hilfe/knotenkunde.txt`, gebaut wird mit
+`python3 tools/hilfe.py hilfe/knotenkunde.txt "Knotenkunde Hilfe" fertig/KNOTENH.000`.
+
 **Version 1.0.5 (29. Dezember 2026):** GitHub-Stand `7c14790` und lokales 1.0.4 zusammengeführt: Das Info-Logo (`Knotenkunde/klogo.goh`) hat jetzt die Endemarke `GSEndString()` aus dem GitHub-Stand und behält Maske (`BMT_MASK`) und `color8` aus 1.0.4, also durchsichtig statt grauem Quadrat. Ohne Endemarke zeigte das Info-Fenster unter ISUI 1280×1024 ab dem zweiten Öffnen Schraffur/Linien (Minimal-App: ohne 8/8 Varianten mit Artefakten, mit zweimal 5× pixelgleich sauber). Sonst unverändert. Von Johannes bestätigt und hochgeladen.
 
 Version 1.0.4 (28. Dezember 2026): Das JME-Logo im Info-Fenster ist jetzt durchsichtig (transparent) statt auf einem grauen Quadrat zu stehen – `Knotenkunde/klogo.goh` hat dafür eine Masken-Ebene (`BMT_MASK`) bekommen, übernommen vom GeoWeihnacht-Logo, dessen Farb-Ebene byte-identisch zum bisherigen Knotenkunde-Logo ist; kein Logo-Pixel wurde geändert, ohne Maske malte GEOS den grauen Bildhintergrund (Farbindex 7) als Quadrat mit. Sonst unverändert.
@@ -22,7 +25,7 @@ Bildschirm oder als Blatt zum Ausdrucken.
 Die echte Hilfe `fertig/KNOTENH.000` (Langname „Knotenkunde Hilfe“) in den
 Ordner `USERDATA\HELP` kopieren; sie öffnet sich mit F1 oder dem
 Fragezeichen in der Titelleiste und zeigt zuerst die Inhaltsseite (TOC)
-mit anklickbaren Themen. Quelle ist `hilfe/HILFE-VORSCHLAG.TXT`.
+mit anklickbaren Themen. Quelle ist `hilfe/knotenkunde.txt`.
 
 ![Knotenkunde Hilfe](bilder/hilfe-f1.png)
 

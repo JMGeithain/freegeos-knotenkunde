@@ -25,7 +25,7 @@ TASTEN
 HILFE
   KNOTENH.000 ("Knotenkunde Hilfe") nach USERDATA\HELP kopieren.
   F1 oder Fragezeichen ”ffnet die Inhaltsseite (TOC) mit Themen.
-  Quelle: HILFE\HILFE-VORSCHLAG.TXT
+  Quelle: HILFE\KNOTENKUNDE.TXT
 
 SICHERHEIT
   Das Programm ersetzt keine Ausbildung. Knoten, an denen Menschen h„ngen,
